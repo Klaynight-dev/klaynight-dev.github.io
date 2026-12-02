@@ -2,7 +2,7 @@
 
 ## Contexte
 
-Portfolio perso d'un développeur web/app (BUT Informatique) qui cherche une alternance.
+Portfolio perso d'un développeur web/app (BUT Informatique) qui n'affiche plus de recherche d'alternance (bandeau masqué par `alternanceVisible` dans `resume.ts`).
 Audience : recruteurs, tuteurs, clients potentiels. Doit lire comme un site pro et technique,
 pas comme un template IA générique.
 
@@ -247,3 +247,20 @@ Après inspection des captures et retour explicite du propriétaire (« ça fait
   La carte Google Maps est retirée : iframe tierce, et la localisation tient en une ligne.
   Contrastes approximatifs sur `--ink` : texte blanc 18:1, texte secondaire à 70 % 9:1, placeholders à 50 % 5:1,
   lavande `#d8c3ea` 11:1 ; le focus passe en blanc dans le bloc.
+
+## Mise en avant, compétences cliquables, accessibilité (ajout)
+
+- **Bio** : ouvre sur les réalisations (MyData chez Labocéa, Kotbo, Humanitour), pas sur un parcours
+  d'autodidacte. Deux boutons sous la bio : « Voir mes projets » (pilule pleine) et « Me contacter ».
+- **Ordre des sections** : profil, savoir-faire, projets phares, recommandations, puis stack. La preuve
+  sociale passe avant la liste de technos.
+- **Compétences cliquables** (`src/lib/skills.ts`) : une pilule ouvre sous sa carte les projets où la
+  techno apparaît (titre, description, tags, récit), en mot entier pour que « Java » ne ramène pas
+  JavaScript. Pas de projet trouvé = pilule non interactive, jamais un bouton qui ne mène à rien.
+- **Icônes de stack** auto-hébergées (`assets/images/tech/si/`, tirées de Simple Icons) : plus de
+  requête vers cdn.simpleicons.org.
+- **Bouton « remonter en haut » supprimé** : l'avatar de la barre du haut fait déjà ce travail.
+- **Accessibilité** : lien d'évitement, `<main>` ciblable, `<title>` par vue, zone `aria-live` pour la
+  confirmation du formulaire, `aria-current` et landmark sur la barre mobile, `autocomplete` sur le
+  formulaire, curseur blob coupé si `prefers-reduced-motion`.
+- **Mentions légales** : vue `#mentions-legales` accessible depuis le pied de page.
