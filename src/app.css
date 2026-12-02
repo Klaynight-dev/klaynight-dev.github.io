@@ -14,6 +14,45 @@
   --accent-ink: #ffffff;
   --accent-soft: #efe7f4;
   --accent-rgb: 138, 85, 174;
+  /* Texte posé sur un aplat --ink, et teinte de survol : s'inversent avec le thème. */
+  --on-ink: #ffffff;
+  --ink-rgb: 23, 21, 29;
+  /* Bloc contact : toujours un panneau sombre, texte clair. */
+  --contact-bg: #17151d;
+  --dom-webdev-bg: #f3e8fb; --dom-webdev-text: #4c2f60;
+  --dom-design-bg: #edf7e6; --dom-design-text: #3d4d32;
+  --dom-apps-bg: #f1efe4; --dom-apps-text: #4a4836;
+  --dom-backend-bg: #d8ebea; --dom-backend-text: #074845;
+  --dom-cloud-bg: #ebf5fa; --dom-cloud-text: #35434b;
+  --dom-ai-bg: #fdece4; --dom-ai-text: #5c2f1b;
+  color-scheme: light;
+}
+
+/* Thème sombre : même DA (crème → encre violette, pastels → teintes profondes), accent éclairci
+   pour garder un contraste AA. Posé par le script de index.html avant le premier rendu. */
+:root[data-theme="dark"] {
+  --bg: #15131b;
+  --surface: #1e1b27;
+  --surface-muted: #282433;
+  --border: #302b3c;
+  --border-strong: #463f58;
+  --ink: #f2eff7;
+  --ink-muted: #a7a3b3;
+  --ink-muted-strong: #b0acbc;
+  --accent: #c09be0;
+  --accent-ink: #15131b;
+  --accent-soft: #2e2439;
+  --accent-rgb: 192, 155, 224;
+  --on-ink: #15131b;
+  --ink-rgb: 242, 239, 247;
+  --contact-bg: #2a2236;
+  --dom-webdev-bg: #2b2037; --dom-webdev-text: #e3c8f6;
+  --dom-design-bg: #1a2923; --dom-design-text: #d0e8bd;
+  --dom-apps-bg: #2c2b20; --dom-apps-text: #e1ddb6;
+  --dom-backend-bg: #143130; --dom-backend-text: #a1ddd9;
+  --dom-cloud-bg: #1d2a33; --dom-cloud-text: #c4e2f3;
+  --dom-ai-bg: #35221b; --dom-ai-text: #f8c8b0;
+  color-scheme: dark;
 }
 
 @theme {
@@ -27,6 +66,7 @@
   --color-border: var(--border);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-on-ink: var(--on-ink);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
 }
@@ -102,10 +142,12 @@
 
 .pill-primary {
   background: var(--ink);
-  color: #ffffff;
+  color: var(--on-ink);
 }
-.pill-primary:hover {
-  background: var(--accent);
+@media (hover: hover) {
+  .pill-primary:hover {
+    background: var(--accent);
+  }
 }
 .pill-primary:disabled {
   opacity: 0.6;
@@ -116,8 +158,10 @@
   background: var(--surface-muted);
   color: var(--ink);
 }
-.pill-neutral:hover {
-  background: var(--border);
+@media (hover: hover) {
+  .pill-neutral:hover {
+    background: var(--border);
+  }
 }
 
 .pill-icon {
@@ -131,10 +175,12 @@
   justify-content: center;
   transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
-.pill-icon:hover {
-  background: var(--ink);
-  color: #ffffff;
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .pill-icon:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+    transform: translateY(-1px);
+  }
 }
 
 /* ==========================================================
@@ -150,12 +196,14 @@
 .card-interactive {
   transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.2s ease, border-color 0.2s ease;
 }
-.card-interactive:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(23, 21, 29, 0.08);
-  /* --card-accent lets a card tint its own hover border to its domain
-     color (see domains.ts); cards with no domain fall back to ink-muted. */
-  border-color: var(--card-accent, var(--ink-muted));
+@media (hover: hover) {
+  .card-interactive:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(23, 21, 29, 0.08);
+    /* --card-accent lets a card tint its own hover border to its domain
+       color (see domains.ts); cards with no domain fall back to ink-muted. */
+    border-color: var(--card-accent, var(--ink-muted));
+  }
 }
 
 .field {
@@ -164,7 +212,7 @@
   border-radius: 12px;
   padding: 0.7rem 1rem;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: max(16px, 0.95rem);
   color: var(--ink);
   outline: none;
   transition: border-color 0.15s ease;
@@ -225,8 +273,8 @@
 }
 
 .avatar-deck {
-  --deck-size: 5rem;
-  --deck-spread: 1.9rem;
+  --deck-size: 4rem;
+  --deck-spread: 1.5rem;
   position: relative;
   width: calc(var(--deck-size) + var(--deck-spread) * 2);
   height: calc(var(--deck-size) + 0.75rem);
@@ -235,6 +283,12 @@
   cursor: pointer;
 }
 
+@media (min-width: 768px) {
+  .avatar-deck {
+    --deck-size: 5rem;
+    --deck-spread: 1.9rem;
+  }
+}
 @media (min-width: 1024px) {
   .avatar-deck {
     --deck-size: 7rem;
@@ -384,12 +438,14 @@
   text-decoration: none;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
-.chip:hover {
-  background: var(--surface);
-  border-color: var(--border-strong);
-  color: var(--accent);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card);
+@media (hover: hover) {
+  .chip:hover {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card);
+  }
 }
 .chip:active {
   transform: scale(0.97);
@@ -397,7 +453,7 @@
 .chip[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);
-  color: #ffffff;
+  color: var(--on-ink);
 }
 .chip-static {
   cursor: default;
@@ -488,8 +544,10 @@
   margin-right: 0.25rem;
   opacity: 1;
 }
-.topnav-avatar:hover {
-  transform: rotate(-8deg) scale(1.06);
+@media (hover: hover) {
+  .topnav-avatar:hover {
+    transform: rotate(-8deg) scale(1.06);
+  }
 }
 .topnav:not(.is-stuck) .topnav-avatar {
   visibility: hidden;
@@ -511,17 +569,19 @@
   cursor: pointer;
   transition: transform 0.27s var(--ease-jiggle), opacity 0.15s ease, background-color 0.15s ease;
 }
-.nav-pill:hover {
-  opacity: 1;
-  transform: scale(1.05);
-  background: rgba(23, 21, 29, 0.05);
+@media (hover: hover) {
+  .nav-pill:hover {
+    opacity: 1;
+    transform: scale(1.05);
+    background: rgba(var(--ink-rgb), 0.07);
+  }
 }
 .nav-pill:active {
   transform: scale(0.9);
 }
 .nav-pill[aria-current="page"] {
   opacity: 1;
-  background: rgba(23, 21, 29, 0.07);
+  background: rgba(var(--ink-rgb), 0.09);
 }
 .nav-pill-icon {
   width: 2.75rem;
@@ -530,7 +590,7 @@
 }
 .nav-pill-icon[aria-expanded="true"] {
   opacity: 1;
-  background: rgba(23, 21, 29, 0.07);
+  background: rgba(var(--ink-rgb), 0.09);
 }
 .nav-pill-icon[aria-expanded="true"] svg {
   transform: rotate(60deg);
@@ -577,20 +637,130 @@
 .drawer-list::-webkit-scrollbar {
   display: none;
 }
-/* Téléphone : la capsule prend déjà toute la largeur, l'étiquette s'y cale et défile. */
+/* Téléphone : plus de capsule (la barre du bas fait office d'onglets). La sous-navigation
+   devient une barre segmentée collante, pleine largeur, qui défile à l'horizontale ; sans
+   sous-navigation (Parcours, Contact) il ne reste rien de collant. */
 @media (max-width: 767px) {
-  .topnav-drawer {
-    left: 0.75rem;
-    right: 0.75rem;
-    width: auto;
-    min-width: 0;
-    transform: translateY(-100%);
+  .topnav-wrap,
+  .topnav-wrap.has-drawer {
+    top: 0.5rem;
+    padding-bottom: 0;
   }
+  .topnav-wrap:not(.has-drawer),
+  .topnav {
+    display: none;
+  }
+  /* Pas de cadre : une carte dans une carte ne laissait que 310 px de texte. */
+  .view-panel {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    min-height: 0;
+  }
+  .topnav-drawer,
   .topnav-drawer.is-open {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    border-radius: 1.1rem;
     transform: none;
+    opacity: 1;
+    visibility: visible;
+    box-shadow: 0 8px 20px -10px rgba(23, 21, 29, 0.3), 0 0 0 1px rgba(23, 21, 29, 0.04);
   }
+  /* Les pilules cèdent la place au menu déroulant. */
   .drawer-list {
-    justify-content: safe center;
+    display: none;
+  }
+}
+
+/* Menu déroulant de sous-navigation (téléphone uniquement). */
+.subnav-mobile {
+  display: none;
+}
+@media (max-width: 767px) {
+  .subnav-mobile {
+    display: block;
+    position: relative;
+  }
+}
+.subnav-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 1.1rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.subnav-trigger strong {
+  font-weight: 600;
+}
+.subnav-chevron {
+  color: var(--ink-muted-strong);
+  transition: transform 0.3s var(--ease-spring);
+}
+.subnav-trigger[aria-expanded="true"] .subnav-chevron {
+  transform: rotate(180deg);
+}
+.subnav-menu {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  max-height: min(60vh, 24rem);
+  margin: 0;
+  padding: 0.3rem;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 18px 40px -16px rgba(23, 21, 29, 0.35), 0 0 0 1px rgba(23, 21, 29, 0.05);
+  transform-origin: top center;
+  animation: menuIn 0.3s var(--ease-spring);
+}
+.subnav-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.85rem;
+  border-radius: 0.9rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+.subnav-option:active {
+  background: var(--surface-muted);
+}
+.subnav-option[aria-selected="true"] {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+/* Lignes de suggestion de la recherche plein écran. */
+.suggest-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.9rem;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.suggest-row:active {
+  background: var(--surface-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subnav-menu {
+    animation: none;
   }
 }
 .drawer-pill {
@@ -608,9 +778,11 @@
   cursor: pointer;
   transition: transform 0.27s var(--ease-jiggle), background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
-.drawer-pill:hover {
-  color: var(--ink);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .drawer-pill:hover {
+    color: var(--ink);
+    transform: translateY(-1px);
+  }
 }
 .drawer-pill:active {
   transform: scale(0.92);
@@ -681,7 +853,7 @@
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--on-ink);
   transition: transform 0.27s var(--ease-spring);
 }
 .setting-tile[aria-checked="true"] .setting-switch {
@@ -775,8 +947,10 @@
   scroll-snap-align: center;
   transition: transform 0.35s var(--ease-spring);
 }
-.quote-card:hover {
-  transform: rotate(-1deg) translateY(-2px);
+@media (hover: hover) {
+  .quote-card:hover {
+    transform: rotate(-1deg) translateY(-2px);
+  }
 }
 .quote-wrap {
   position: relative;
@@ -833,7 +1007,7 @@
   display: grid;
   place-items: center;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--on-ink);
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -881,9 +1055,11 @@
   object-fit: contain;
   border-radius: 0.4rem;
 }
-.tl-item:hover .tl-logo {
-  transform: rotate(-6deg) scale(1.08);
-  box-shadow: 0 6px 14px -6px rgba(23, 21, 29, 0.2);
+@media (hover: hover) {
+  .tl-item:hover .tl-logo {
+    transform: rotate(-6deg) scale(1.08);
+    box-shadow: 0 6px 14px -6px rgba(23, 21, 29, 0.2);
+  }
 }
 .tl-head {
   display: flex;
@@ -915,7 +1091,7 @@
 .contact-block {
   position: relative;
   overflow: hidden;
-  background: var(--ink);
+  background: var(--contact-bg);
   color: #ffffff;
   border-radius: 20px;
   padding: clamp(1.5rem, 4vw, 3rem);
@@ -983,11 +1159,11 @@
 }
 .contact-submit {
   background: #ffffff;
-  color: var(--ink);
+  color: #17151d;
 }
 .contact-submit:hover {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 .contact-submit:disabled {
   opacity: 0.6;
@@ -1200,7 +1376,7 @@ html.custom-cursor-on * {
   padding: 0.625rem 1rem;
   border-radius: 999px;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--on-ink);
   font-size: 0.875rem;
   font-weight: 600;
   transform: translateY(-200%);
@@ -1228,4 +1404,130 @@ html.custom-cursor-on * {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ==========================================================
+   Téléphone : barre d'onglets flottante, cibles tactiles, détails natifs
+   ========================================================== */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+button,
+a,
+summary {
+  touch-action: manipulation;
+}
+
+/* Même capsule blanche que la barre du haut (vincelinise.com), posée en bas, à portée de
+   pouce et au-dessus de l'indicateur d'accueil (safe-area). L'onglet actif est une pilule teintée. */
+@layer components {
+  .dock-bar {
+    position: fixed;
+    z-index: 50;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .dock,
+  .dock-theme {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px -10px rgba(23, 21, 29, 0.3), 0 0 0 1px rgba(23, 21, 29, 0.05);
+  }
+  .dock {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+  }
+  .dock-theme {
+    flex-shrink: 0;
+    width: 4.1rem;
+    height: 4.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    transition: transform 0.27s var(--ease-jiggle), background-color 0.15s ease, color 0.15s ease;
+  }
+  .dock-theme:active {
+    transform: scale(0.92);
+  }
+  .dock-item {
+    flex: 1;
+    min-width: 0;
+    min-height: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: 999px;
+    color: var(--ink-muted-strong);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    transition: transform 0.27s var(--ease-jiggle), background-color 0.15s ease, color 0.15s ease;
+  }
+  .dock-item:active {
+    transform: scale(0.92);
+  }
+  .dock-item[aria-current="page"] {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+}
+
+/* Doigt : pas de flèches sur le carrousel (on balaie), cibles d'au moins 44 px. */
+@media (hover: none) {
+  .quote-arrow {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  button.pill,
+  a.pill,
+  .chip,
+  .drawer-pill {
+    min-height: 2.75rem;
+  }
+  button.skill-link {
+    min-height: 2.25rem;
+  }
+  .pill-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-item,
+  .dock-theme {
+    transition: none;
+  }
+}
+
+/* Images de la fiche projet : cliquables pour les agrandir. */
+.zoomable img:not([data-no-zoom]) {
+  cursor: zoom-in;
+}
+
+.quote-context-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .quote-context-link:hover {
+    color: var(--accent);
+  }
 }

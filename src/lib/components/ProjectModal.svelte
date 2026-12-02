@@ -1,68 +1,43 @@
 <script lang="ts">
   import { Github } from "lucide-svelte";
+  import Play from "lucide-svelte/icons/play";
+  import Maximize2 from "lucide-svelte/icons/maximize-2";
   import Papicon from "./Papicon.svelte";
   import type { Project } from "../data/projects";
-  import { lockScroll, unlockScroll } from "../scroll";
+  import BottomSheet from "./BottomSheet.svelte";
+  import ImageViewer from "./ImageViewer.svelte";
   import ProjectCover from "./ProjectCover.svelte";
   import ProjectText, { segments } from "./ProjectText.svelte";
   import { domainColors, projectCategoryDomain } from "../data/domains";
 
   let { project, screenshots, onClose }: { project: Project | null; screenshots: Record<string, string>; onClose: () => void } = $props();
 
+  // Les démos ne sont plus incrustées dans le texte : un bouton les ouvre en plein écran
+  // (donc en version mobile sur téléphone). `piece` = nom du morceau pour les démos découpées
+  // (section.demo en chaîne), absent pour la démo complète.
   let demoPath = $state("/dashboard");
-  // Démos découpées en petits morceaux (section.demo = nom du morceau) : thème partagé par
-  // tous les iframes, hauteur renvoyée par chacun via postMessage.
   let demoTheme = $state<"light" | "dark">("light");
-  let demoHeights = $state<Record<string, number>>({});
+  let demo = $state<{ title: string; piece?: string } | null>(null);
+  let demoEl: HTMLDivElement | undefined = $state();
+  let demoTrigger: HTMLElement | null = null;
 
-  function setDemoTheme(theme: "light" | "dark") {
-    demoTheme = theme;
-    dialogEl?.querySelectorAll<HTMLIFrameElement>("iframe[data-demo-piece]").forEach((f) =>
-      f.contentWindow?.postMessage({ kotboTheme: theme }, location.origin)
-    );
+  function openDemo(title: string, piece?: string) {
+    demoTrigger = document.activeElement as HTMLElement;
+    demo = { title, piece };
+    queueMicrotask(() => demoEl?.focus());
   }
-
-  function handleDemoMessage(e: MessageEvent) {
-    if (e.origin !== location.origin) return;
-    const { kotboDemoHeight, piece } = e.data ?? {};
-    if (typeof piece === "string" && typeof kotboDemoHeight === "number") demoHeights[piece] = kotboDemoHeight;
+  function closeDemo() {
+    demo = null;
+    demoTrigger?.focus();
   }
-
-  let dialogEl: HTMLDivElement | undefined = $state();
-  let lastFocused: HTMLElement | null = null;
-
-  // Locks background scroll and moves focus into the dialog while a project
-  // is open; restores both when it closes, same guard shape as the rest of
-  // the site's effects (SmoothScroll, CustomCursor).
-  $effect(() => {
-    if (project) {
-      lastFocused = document.activeElement as HTMLElement;
-      lockScroll();
-      queueMicrotask(() => dialogEl?.focus());
-    } else if (lastFocused) {
-      unlockScroll();
-      lastFocused.focus();
-      lastFocused = null;
-    }
-  });
-
-  // Le dialogue reste monté quand on passe d'un projet à un autre via un lien : on le remonte.
-  $effect(() => {
-    if (project?.id) dialogEl?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  });
-
-  function handleKeydown(e: KeyboardEvent) {
+  function handleDemoKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
-      onClose();
+      e.stopPropagation();
+      closeDemo();
       return;
     }
-    if (e.key !== "Tab" || !dialogEl) return;
-
-    // Minimal focus trap: cycle Tab/Shift+Tab between the dialog's own
-    // controls rather than letting it escape to the page underneath.
-    const focusables = dialogEl.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    );
+    if (e.key !== "Tab" || !demoEl) return;
+    const focusables = demoEl.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])');
     if (focusables.length === 0) return;
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -74,44 +49,65 @@
       first.focus();
     }
   }
+
+  // Un nom de projet, un rôle : « Réécriture de l'API en Rust, infrastructure… » devient une
+  // pilule par mission (les virgules entre parenthèses ne coupent pas).
+  const roleParts = (role?: string) => role?.split(/,\s*(?![^()]*\))/).map((r) => r.trim()).filter(Boolean) ?? [];
+
+  let scroller: HTMLDivElement | undefined = $state();
+
+  // Toute image de la fiche (couverture, captures) s'agrandit au clic ou à Entrée : zoom, déplacement, pincement.
+  let zoom = $state<{ src: string; alt: string } | null>(null);
+  function markZoomable(node: HTMLElement) {
+    const mark = () =>
+      node.querySelectorAll<HTMLImageElement>("img:not([data-no-zoom])").forEach((img) => {
+        img.tabIndex = 0;
+        img.setAttribute("role", "button");
+        img.setAttribute("aria-label", img.alt ? `Agrandir : ${img.alt}` : "Agrandir l'image");
+      });
+    mark();
+    const mo = new MutationObserver(mark);
+    mo.observe(node, { childList: true, subtree: true });
+    return { destroy: () => mo.disconnect() };
+  }
+  function openZoom(target: EventTarget | null) {
+    const img = (target as HTMLElement | null)?.closest?.("img:not([data-no-zoom])") as HTMLImageElement | null;
+    if (img) zoom = { src: img.currentSrc || img.src, alt: img.alt };
+  }
+
+  $effect(() => {
+    if (project) demo = null;
+    else zoom = null;
+  });
+
+  // La feuille reste montée quand on passe d'un projet à un autre via un lien : on la remonte.
+  $effect(() => {
+    if (project?.id) scroller?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
 </script>
 
-<svelte:window onmessage={handleDemoMessage} />
+{#snippet demoCta(title: string, piece?: string)}
+  <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-border bg-surface p-4">
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-semibold text-ink">Démo interactive</p>
+      <p class="text-xs text-ink-muted">Plein écran, données fictives : tout se passe dans votre navigateur.</p>
+    </div>
+    <button type="button" class="pill pill-primary px-5 py-3 text-sm" onclick={() => openDemo(title, piece)}>
+      <Play size={14} /> Utiliser la démo
+    </button>
+  </div>
+{/snippet}
 
-{#if project}
-  {@const domain = domainColors[projectCategoryDomain[project.category]]}
-  <div
-    class="fixed inset-0 z-9999 flex items-center justify-center md:p-6 animate-fade-in"
-    style="background: rgba(23, 21, 29, 0.45);"
-    onclick={onClose}
-    role="presentation"
-  >
+<BottomSheet open={!!project} {onClose} labelledby="project-modal-title" bind:scroller>
+  {#if project}
+    {@const domain = domainColors[projectCategoryDomain[project.category]]}
     <div
-      bind:this={dialogEl}
-      class="w-full max-w-6xl h-full md:h-[94vh] overflow-y-auto relative md:rounded-3xl md:border md:border-border"
-      style="background: var(--bg);"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="project-modal-title"
-      tabindex="-1"
-      data-lenis-prevent
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={handleKeydown}
+      class="zoomable"
+      role="presentation"
+      use:markZoomable
+      onclick={(e) => openZoom(e.target)}
+      onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openZoom(e.target))}
     >
-      <!-- Zero-height sticky row keeps the close button reachable while reading -->
-      <div class="sticky top-0 z-10 h-0 flex justify-end">
-        <button
-          type="button"
-          onclick={onClose}
-          class="pill-icon w-10 h-10 mt-4 mr-4 shadow-md"
-          style="background: var(--surface); border: 1px solid var(--border);"
-          aria-label="Fermer la fiche projet"
-          title="Fermer"
-        >
-          <Papicon icon="Cross" size={16} />
-        </button>
-      </div>
-
       <div class="aspect-[16/10] md:aspect-[21/9] overflow-hidden border-b border-border" style="background: {domain.bg};">
         <ProjectCover {project} image={screenshots[project.image]} />
       </div>
@@ -126,7 +122,7 @@
                 <button
                   type="button"
                   class="text-left text-sm text-ink-muted hover:text-ink hover:bg-surface-muted rounded-xl px-3 py-1.5 transition-colors"
-                  onclick={() => dialogEl?.querySelector(`#project-section-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  onclick={() => scroller?.querySelector(`#project-section-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
                 >
                   {section.title}
                 </button>
@@ -142,9 +138,9 @@
                 <span class="pill pill-primary px-3 py-1 text-xs">{project.period}</span>
               {/if}
               <span class="pill pill-neutral px-3 py-1 text-xs">{project.category}</span>
-              {#if project.role}
-                <span class="pill pill-neutral px-3 py-1 text-xs">{project.role}</span>
-              {/if}
+              {#each roleParts(project.role) as part}
+                <span class="pill pill-neutral px-3 py-1 text-xs" style="white-space: normal; line-height: 1.3;">{part}</span>
+              {/each}
             </div>
             <h2 id="project-modal-title" class="text-4xl md:text-5xl font-display font-semibold text-ink leading-tight">
               {project.title}
@@ -188,63 +184,26 @@
                 <p class="text-[0.95rem] text-ink leading-relaxed"><ProjectText text={paragraph} exclude={project.id} /></p>
               {/each}
               {#if typeof section.demo === "string" && project.demo}
-                <!-- Morceau de démo : reste dans la colonne de texte, le sommaire reste visible -->
-                <div class="mt-3 flex flex-col gap-2">
-                  <div class="flex gap-1.5 justify-end" role="group" aria-label="Thème de la démo">
-                    {#each [["light", "Thème clair"], ["dark", "Thème sombre"]] as [value, label]}
-                      <button
-                        type="button"
-                        class="pill px-3 py-1 text-xs {demoTheme === value ? 'pill-primary' : 'pill-neutral'}"
-                        aria-pressed={demoTheme === value}
-                        onclick={() => setDemoTheme(value as "light" | "dark")}
-                      >
-                        {label}
-                      </button>
-                    {/each}
-                  </div>
-                  <iframe
-                    src="{project.demo.src}?p={section.demo}&theme={demoTheme}"
-                    data-demo-piece={section.demo}
-                    title="Démo interactive : {section.title}"
-                    loading="lazy"
-                    class="w-full rounded-2xl border border-border shadow-sm bg-transparent"
-                    style="height: {demoHeights[section.demo] ?? 320}px;"
-                  ></iframe>
-                </div>
+                {@render demoCta(section.title, section.demo)}
               {:else if section.demo === true && project.demo}
-                <!-- Demo jouable : plus large que la colonne de texte pour que le tableau de bord reste lisible -->
-                <div class="relative z-[1] mt-3 flex flex-col gap-3 lg:-mx-55 lg:p-3 lg:rounded-3xl" style="background: var(--bg);">
-                  <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pages de la démo">
-                    {#each project.demo.views as view}
-                      <button
-                        type="button"
-                        class="pill px-3 py-1.5 text-xs {demoPath === view.path ? 'pill-primary' : 'pill-neutral'}"
-                        aria-pressed={demoPath === view.path}
-                        onclick={() => (demoPath = view.path)}
-                      >
-                        {view.label}
-                      </button>
-                    {/each}
-                  </div>
-                  {#key demoPath}
-                    <iframe
-                      src="{project.demo.src}?p={encodeURIComponent(demoPath)}"
-                      title="Démo interactive de {project.title} (données fictives)"
-                      loading="lazy"
-                      class="w-full h-[70vh] min-h-120 rounded-2xl border border-border shadow-sm bg-white"
-                    ></iframe>
-                  {/key}
-                  <p class="text-xs text-ink-muted">Données de démonstration : tout se passe dans votre navigateur.</p>
-                </div>
+                {@render demoCta(`Démo de ${project.title}`)}
               {/if}
               {#if section.image && screenshots[section.image]}
                 <figure class="mt-3 flex flex-col gap-2">
-                  <img
-                    src={screenshots[section.image]}
-                    alt={section.imageAlt ?? ""}
-                    loading="lazy"
-                    class="w-full rounded-2xl border border-border shadow-sm"
-                  />
+                  <div class="relative group">
+                    <img
+                      src={screenshots[section.image]}
+                      alt={section.imageAlt ?? ""}
+                      loading="lazy"
+                      class="w-full rounded-2xl border border-border shadow-sm"
+                    />
+                    <span
+                      aria-hidden="true"
+                      class="pointer-events-none absolute right-2.5 bottom-2.5 grid place-items-center w-8 h-8 rounded-full border border-border bg-surface/90 text-ink shadow-sm backdrop-blur-sm opacity-80 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                    >
+                      <Maximize2 size={14} />
+                    </span>
+                  </div>
                   {#if section.caption}
                     <figcaption class="text-xs text-ink-muted">{section.caption}</figcaption>
                   {/if}
@@ -266,5 +225,69 @@
         </article>
       </div>
     </div>
-  </div>
+  {/if}
+</BottomSheet>
+
+{#if zoom}
+  <ImageViewer src={zoom.src} alt={zoom.alt} onClose={() => (zoom = null)} />
+{/if}
+
+{#if project}
+    {#if demo && project.demo}
+      <!-- Démo en plein écran : sur téléphone elle occupe tout l'écran et prend donc sa mise en page mobile. -->
+      <div
+        bind:this={demoEl}
+        class="fixed inset-0 z-10000 flex flex-col overflow-hidden md:inset-6 md:rounded-3xl md:border md:border-border md:shadow-2xl"
+        style="background: var(--bg);"
+        role="dialog"
+        aria-modal="true"
+        aria-label={demo.title}
+        tabindex="-1"
+        onclick={(e) => e.stopPropagation()}
+        onkeydown={handleDemoKeydown}
+      >
+        <header class="flex items-center gap-2 p-2 pl-4 border-b border-border" style="padding-top: max(0.5rem, env(safe-area-inset-top));">
+          <p class="flex-1 min-w-0 truncate font-display font-semibold text-ink">{demo.title}</p>
+          {#if demo.piece}
+            <div class="flex gap-1" role="group" aria-label="Thème de la démo">
+              {#each [["light", "Clair"], ["dark", "Sombre"]] as [value, label]}
+                <button
+                  type="button"
+                  class="pill px-3 py-1.5 text-xs {demoTheme === value ? 'pill-primary' : 'pill-neutral'}"
+                  aria-pressed={demoTheme === value}
+                  onclick={() => (demoTheme = value as "light" | "dark")}
+                >
+                  {label}
+                </button>
+              {/each}
+            </div>
+          {/if}
+          <button type="button" class="pill-icon w-11 h-11 shrink-0" aria-label="Fermer la démo" onclick={closeDemo}>
+            <Papicon icon="Cross" size={16} />
+          </button>
+        </header>
+        {#if !demo.piece && project.demo.views.length > 0}
+          <div class="flex gap-1.5 overflow-x-auto p-2 border-b border-border" role="group" aria-label="Pages de la démo" style="scrollbar-width: none;">
+            {#each project.demo.views as view}
+              <button
+                type="button"
+                class="pill px-3 py-1.5 text-xs shrink-0 {demoPath === view.path ? 'pill-primary' : 'pill-neutral'}"
+                aria-pressed={demoPath === view.path}
+                onclick={() => (demoPath = view.path)}
+              >
+                {view.label}
+              </button>
+            {/each}
+          </div>
+        {/if}
+        <iframe
+          src={demo.piece
+            ? `${project.demo.src}?p=${demo.piece}&theme=${demoTheme}`
+            : `${project.demo.src}?p=${encodeURIComponent(demoPath)}`}
+          title={demo.title}
+          class="flex-1 w-full border-0 bg-white"
+          style="padding-bottom: env(safe-area-inset-bottom);"
+        ></iframe>
+      </div>
+    {/if}
 {/if}

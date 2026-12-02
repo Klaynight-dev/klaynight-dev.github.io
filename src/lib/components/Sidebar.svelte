@@ -39,8 +39,10 @@
   });
 </script>
 
-<aside class="relative card w-full lg:w-80 p-6 flex flex-col gap-6 lg:sticky lg:top-6 self-start animate-fade-in">
-  <div class="icon-cloud" aria-hidden="true">
+<!-- Téléphone : la carte se réduit à un en-tête (avatar, nom, rôles). Coordonnées et réseaux
+     vivent déjà dans l'onglet Contact, inutile de repousser le contenu d'un écran entier. -->
+<aside class="relative z-1 card w-full lg:w-80 p-4 md:p-6 flex flex-col gap-6 lg:sticky lg:top-6 self-start animate-fade-in">
+  <div class="icon-cloud max-md:hidden" aria-hidden="true">
     {#each cloud as item}
       <span style="left: {item.x}%; top: {item.y}px; transform: rotate({item.rotate}deg);">
         <Papicon icon={item.icon} size={item.size} />
@@ -74,19 +76,22 @@
           <span class="pill pill-neutral px-3 py-1 text-xs">{role}</span>
         {/each}
       </div>
+      {#if personalInfo.location}
+        <p class="md:hidden font-mono text-xs text-ink-muted-strong">{personalInfo.location} · {localTime}</p>
+      {/if}
     </div>
   </div>
 
-  <hr class="border-border" />
+  <hr class="border-border max-md:hidden" />
 
   <!-- Contact -->
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3 max-md:hidden">
     <h3 class="eyebrow">Coordonnées</h3>
     <a
       href="mailto:{personalInfo.email}"
       class="flex items-center gap-3 group rounded-xl -mx-1 px-1 py-1 transition-colors hover:bg-surface-muted"
     >
-      <span class="pill-icon w-9 h-9 shrink-0 group-hover:bg-ink group-hover:text-white">
+      <span class="pill-icon w-9 h-9 shrink-0 group-hover:bg-ink group-hover:text-on-ink">
         <Papicon icon="Mail" size={16} />
       </span>
       <span class="min-w-0 flex-1">
@@ -110,12 +115,12 @@
     {/if}
   </div>
 
-  <hr class="border-border" />
+  <hr class="border-border max-md:hidden" />
 
   <!-- Alternance status -->
   {#if personalInfo.alternanceVisible}
     <div class="rounded-2xl p-4 flex gap-3 items-start" style="background: var(--accent-soft);">
-      <span class="w-8 h-8 rounded-full bg-white text-accent flex items-center justify-center shrink-0" style="color: var(--accent);">
+      <span class="w-8 h-8 rounded-full bg-surface text-accent flex items-center justify-center shrink-0" style="color: var(--accent);">
         <Papicon icon="GraduationHat" size={15} />
       </span>
       <div class="flex-1 min-w-0">
@@ -125,11 +130,11 @@
         </p>
       </div>
     </div>
-    <hr class="border-border" />
+    <hr class="border-border max-md:hidden" />
   {/if}
 
   <!-- Socials -->
-  <div class="flex justify-center gap-3">
+  <div class="flex justify-center gap-3 max-md:hidden">
     {#if personalInfo.socials.github}
       <a
         href={personalInfo.socials.github}

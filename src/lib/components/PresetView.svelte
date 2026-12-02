@@ -69,7 +69,7 @@
   let dragStartX = 0;
   let dragStartScroll = 0;
   const dragStart = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    if (e.pointerType !== "mouse" || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
     dragging = true;
     dragStartX = e.clientX;
     dragStartScroll = strip.scrollLeft;
@@ -88,8 +88,8 @@
 
 <div class="flex flex-col gap-12 animate-fade-in">
   <!-- Bio Section -->
-  <section id="profil" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
-    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight max-w-2xl"><IconCloud icons={["User", "Heart", "Sparkles", "Star"]} />
+  <section id="profil" class="flex flex-col gap-4 scroll-mt-20 md:scroll-mt-32" use:reveal>
+    <h2 class="cloud-host text-2xl sm:text-3xl md:text-4xl font-display font-semibold text-ink leading-tight max-w-2xl"><IconCloud icons={["User", "Heart", "Sparkles", "Star"]} />
       Enchanté, moi c'est <span style="color: var(--accent);">Elouan</span> : je développe des
       applications web et mobiles pensées jusque dans les détails.
     </h2>
@@ -111,8 +111,8 @@
   </section>
 
   <!-- Core Services -->
-  <section id="savoir-faire" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
-    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Palette", "Code", "Pen", "Gears"]} />Ce que je <span class="title-mark">fais</span></h2>
+  <section id="savoir-faire" class="flex flex-col gap-4 scroll-mt-20 md:scroll-mt-32" use:reveal>
+    <h2 class="cloud-host text-2xl sm:text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Palette", "Code", "Pen", "Gears"]} />Ce que je <span class="title-mark">fais</span></h2>
 
     <!-- Each skill shown through a real project screenshot, captioned underneath; the first one spans the full row -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-8 pt-1">
@@ -154,8 +154,8 @@
   </section>
 
   <!-- Featured Projects -->
-  <section id="selection" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
-    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Bookmark", "Star", "Gallery", "Heart"]} />Projets <span class="title-mark">phares</span></h2>
+  <section id="selection" class="flex flex-col gap-4 scroll-mt-20 md:scroll-mt-32" use:reveal>
+    <h2 class="cloud-host text-2xl sm:text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Bookmark", "Star", "Gallery", "Heart"]} />Projets <span class="title-mark">phares</span></h2>
 
     <div class="pt-1">
       <ProjectGallery
@@ -178,9 +178,9 @@
   <!-- Testimonials -->
   <!-- Recommandations: strip of flat quote cards that scrolls sideways (papillon.bzh reviews),
        context in a grey pill (beta.tomthings.fr), personal heading (vincelinise.com). -->
-  <section id="recommandations" class="flex flex-col gap-6 scroll-mt-32" use:reveal>
+  <section id="recommandations" class="flex flex-col gap-6 scroll-mt-20 md:scroll-mt-32" use:reveal>
     <div class="flex flex-col gap-2">
-      <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["TextBubble", "MessageCircle", "Heart", "Star"]} />C'est <span class="title-mark">eux</span> qui le disent.</h2>
+      <h2 class="cloud-host text-2xl sm:text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["TextBubble", "MessageCircle", "Heart", "Star"]} />C'est <span class="title-mark">eux</span> qui le disent.</h2>
       <p class="text-ink-muted max-w-xl">Des personnes avec qui j'ai travaillé, en stage ou sur mes projets.</p>
     </div>
 
@@ -195,7 +195,14 @@
           {@const initials = item.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
           <li class="quote-card">
             {#if item.context}
-              <span class="quote-context">{item.context}</span>
+              {@const linked = projects.find((pr) => pr.id === item.projectId)}
+              {#if linked}
+                <button type="button" class="quote-context quote-context-link" onclick={() => onSelectProject?.(linked)}>
+                  {item.context} <Papicon icon="ArrowRightUp" size={11} />
+                </button>
+              {:else}
+                <span class="quote-context">{item.context}</span>
+              {/if}
             {/if}
             <blockquote class="flex-1 m-0 text-[0.975rem] text-ink leading-relaxed text-pretty">{item.text}</blockquote>
             <figure class="quote-author m-0">
@@ -223,8 +230,8 @@
   </section>
 
   <!-- Skills -->
-  <section id="stack" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
-    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Code", "Gears", "Zap", "Grid"]} />Mes <span class="title-mark">compétences</span></h2>
+  <section id="stack" class="flex flex-col gap-4 scroll-mt-20 md:scroll-mt-32" use:reveal>
+    <h2 class="cloud-host text-2xl sm:text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Code", "Gears", "Zap", "Grid"]} />Mes <span class="title-mark">compétences</span></h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
       {#each skillCategories as category, i}

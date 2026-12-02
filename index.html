@@ -4,9 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <!-- Couleur du liseré des aperçus Discord (et de la barre d'adresse sur Android). -->
   <meta name="theme-color" content="#8a55ae">
+
+  <!-- Thème avant le premier rendu (pas d'éclair clair) : choix mémorisé, sinon réglage du système. -->
+  <script>try{var t=localStorage.getItem("portfolio:theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}</script>
 
   <title>Elouan Passereau · Développeur web &amp; applicatif</title>
   <meta name="description" content="Portfolio d'Elouan Passereau (Klaynight), développeur web et applicatif en BUT Informatique à Lannion : Kotbo, Humanitour, Tafac, OpenForms." />

@@ -6,6 +6,8 @@ export interface TimelineItem {
   logo?: string;
   url?: string;
   urlLabel?: string;
+  /** Projets du portfolio liés à cette étape : pilules cliquables qui ouvrent leur fiche. */
+  projectIds?: string[];
 }
 
 export interface SkillCategory {
@@ -21,6 +23,8 @@ export interface KeyCompetence {
   domain: import('./domains').Domain;
   icon: string;
   links: { label: string; url?: string }[];
+  /** Projets du portfolio qui illustrent cette compétence. */
+  projectIds?: string[];
 }
 
 export interface Project {
@@ -125,6 +129,7 @@ export const testimonials = [
     name: "Paco PICARD",
     role: "Collaborateur",
     context: "Plinkk",
+    projectId: "plinkk-fr",
     avatar: "testimonials/avatar1.jpeg",
     isLogo: false,
     text: "J'ai embauché Elouan pour travailler avec moi sur mon agrégateur de liens, et j'ai pu constater son sens de l'humanisme ainsi que son esprit d'équipe. Si vous choisissez de lui confier des tâches, vous pouvez être certain que le travail sera effectué avec soin et, surtout, de manière excellente."
@@ -133,6 +138,7 @@ export const testimonials = [
     name: "Cédric RIOU",
     role: "Ingénieur en développement LABOCEA",
     context: "LABOCEA · MyData",
+    projectId: "mydata",
     avatar: "testimonials/labocea.svg",
     isLogo: true,
     text: "Elouan apporte de la fraîcheur dans nos pratiques et de l'efficacité. Il est bénéfique pour le projet MyData et plus généralement LABOCEA."
@@ -141,6 +147,7 @@ export const testimonials = [
     name: "Fabien RAULIC",
     role: "Chef de Projet MyData · LABOCEA",
     context: "LABOCEA · MyData",
+    projectId: "mydata",
     avatar: "testimonials/fabien-raulic.jpg",
     isLogo: false,
     text: "Travaillant étroitement avec Elouan sur les aspects design et parcours utilisateurs. Les compétences d'Elouan lui ont permis d'acquérir une bonne connaissance du contexte fonctionnel de My Data. Son implication a apporté un plus non négligeable au projet, à la structure et aux utilisateurs."
@@ -152,12 +159,14 @@ export const education: TimelineItem[] = [
     title: "Institut Universitaire de Technologie",
     subtitle: "BUT Informatique (Parcours A : Dével. Web/Mobile)",
     date: "2024 - Aujourd'hui",
+    projectIds: ["tafac", "sae-cobrec", "sae-cobrec-design", "jo-surf"],
     description: "Bachelor Universitaire de Technologie en Informatique, axé sur l'apprentissage pratique du ==développement web et mobile==, des structures de données, et de l'architecture logicielle."
   },
   {
     title: "Lycée Général",
     subtitle: "Baccalauréat Spécialité NSI & SES",
     date: "2021 - 2024",
+    projectIds: ["jobi", "hubgames"],
     description: "Baccalauréat général obtenu ==avec mention==. Options choisies : Numérique et Sciences de l'Informatique (NSI) et Sciences Économiques et Sociales (SES)."
   }
 ];
@@ -168,6 +177,7 @@ export const experiences: TimelineItem[] = [
     subtitle: "Labocéa · Stage puis CDD · Ploufragan",
     logo: "companies/labocea.svg",
     date: "Avr. 2026 - Août 2026",
+    projectIds: ["mydata"],
     description: "Développement de MyData en ingénierie de production : remise en état de ==plus de 60 % du code déprécié==, site ==10 à 24 fois plus rapide== et base de code allégée ==de 4 Mo à 1,3 Mo==. ==Refonte complète adaptative au mobile==, création d'un ==composant de tableau sur mesure== (groupement, recherche, filtrage, clic droit), optimisation de l'application mobile, intégration de nouvelles technologies et mise en place de tests automatisés. Stage ==prolongé en CDD== à l'issue de la mission."
   },
   {
@@ -189,6 +199,7 @@ export const experiences: TimelineItem[] = [
     subtitle: "Co-fondateur & Développeur · Bot Discord",
     logo: "companies/kotbo.svg",
     date: "Mars 2026 - Aujourd'hui",
+    projectIds: ["kotbo-fr", "kotbo-ui", "aegisai"],
     description: "Bot de gestion de communauté Discord et son tableau de bord : ==58 modules== (modération, économie, staff, statistiques). Né pour le serveur des Nerds, rejoint par Nathan puis Victor, passé en ==freemium== en novembre 2026.",
     url: "https://kotbo.fr",
     urlLabel: "Visiter kotbo.fr"
@@ -197,6 +208,7 @@ export const experiences: TimelineItem[] = [
     title: "plinkk.fr",
     subtitle: "Créateur & Développeur Principal",
     date: "2025 - Aujourd'hui",
+    projectIds: ["plinkk-fr", "plinkk-os"],
     description: "Conception, développement et maintenance d'un service d'agrégation de liens thémable ==en temps réel==, déployé avec Bun, EJS et TypeScript.",
     url: "https://github.com/Klaynight-dev/links_website_template",
     urlLabel: "Repository GitHub"
@@ -206,6 +218,7 @@ export const experiences: TimelineItem[] = [
     subtitle: "Gestion de projet & Développement",
     logo: "companies/hubgames.png",
     date: "2020 - Aujourd'hui",
+    projectIds: ["hubgames"],
     description: "Regroupement et développement d'une suite de jeux web et d'applications utilitaires ==en équipe==.",
     url: "https://hubgames.klaynight.fr",
     urlLabel: "Visiter HubGames"
@@ -214,6 +227,7 @@ export const experiences: TimelineItem[] = [
     title: "Jobi - Gestion",
     subtitle: "Développeur Application (En pause)",
     date: "2021 - 2024",
+    projectIds: ["jobi"],
     description: "Développement d'un logiciel desktop en ==Python et PyQt5== de gestion de bibliothèque : catalogue des ouvrages, utilisateurs, suivi des emprunts et retours.",
     url: "https://github.com/Klaynight-dev/stock_gestion_library",
     urlLabel: "Code Source Jobi"
@@ -296,6 +310,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Conception, codage et test d'applications web et clientes répondant à un besoin précis.",
     domain: "webdev",
     icon: "Code",
+    projectIds: ["kotbo-fr", "openforms", "plinkk-fr"],
     links: [
       { label: "Console Linux Web", url: "https://github.com/Klaynight-dev/links_website_template" },
       { label: "Plinkk Open Source", url: "https://github.com/Klaynight-dev/plinkk" }
@@ -306,6 +321,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Algorithmique, structures de données et amélioration des performances d'exécution.",
     domain: "apps",
     icon: "Grades",
+    projectIds: ["mydata"],
     links: [
       { label: "Snake Auto", url: "https://github.com/Klaynight-dev/Snake_Auto" }
     ]
@@ -315,6 +331,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Installation de postes, virtualisation, configuration réseau et déploiement de services.",
     domain: "cloud",
     icon: "Gears",
+    projectIds: ["kotbo-fr", "humanitour"],
     links: [
       { label: "Installation réseau" }
     ]
@@ -324,6 +341,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Modélisation relationnelle, requêtage SQL, intégrité et exploitation de bases de données.",
     domain: "backend",
     icon: "Grid",
+    projectIds: ["mydata", "sae-cobrec"],
     links: [
       { label: "Création Base de Données" }
     ]
@@ -333,6 +351,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Recueil du besoin, planification, suivi des livrables et organisation du travail.",
     domain: "design",
     icon: "Tasks",
+    projectIds: ["hubgames", "humanitour"],
     links: [
       { label: "Projet HubGames", url: "https://github.com/TheHubGames/hub_games" }
     ]
@@ -342,6 +361,7 @@ export const keyCompetences: KeyCompetence[] = [
     description: "Collaboration sur Git, répartition des rôles, communication et revue de code.",
     domain: "webdev",
     icon: "User",
+    projectIds: ["hubgames", "kotbo-fr", "tafac"],
     links: [
       { label: "Projet HubGames", url: "https://github.com/TheHubGames/hub_games" }
     ]

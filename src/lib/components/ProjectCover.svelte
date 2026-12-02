@@ -61,7 +61,7 @@
           style="background: var(--surface); border-color: var(--border); color: var(--ink);"
         >
           {#if chip.logo}
-            <img src={chip.logo} alt="" class="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
+            <img src={chip.logo} alt="" data-no-zoom class="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
           {/if}
           {chip.tag}
         </span>

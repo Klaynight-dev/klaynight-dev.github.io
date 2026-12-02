@@ -27,6 +27,11 @@
       visible = next;
       blobity.updateOptions({ opacity: next ? OPACITY : 0 });
     };
+    // The blob is ink-coloured: black on the cream theme, white on the dark one.
+    const blobColor = () => (document.documentElement.dataset.theme === "dark" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
+    const themeObserver = new MutationObserver(() => blobity?.updateOptions({ color: blobColor() }));
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
     const hide = () => setVisible(false);
     const show = () => setVisible(true);
 
@@ -54,7 +59,7 @@
       if (cancelled) return;
 
       blobity = new Blobity({
-        color: "rgb(0, 0, 0)",
+        color: blobColor(),
         zIndex: 10000,
         opacity: OPACITY,
         radius: 25,
@@ -79,6 +84,7 @@
       cancelled = true;
       cancelAnimationFrame(queued);
       observer.disconnect();
+      themeObserver.disconnect();
       document.documentElement.removeEventListener("mouseleave", hide);
       document.documentElement.removeEventListener("mouseenter", show);
       window.removeEventListener("resize", queueTagRadii);

@@ -264,3 +264,91 @@ Après inspection des captures et retour explicite du propriétaire (« ça fait
   confirmation du formulaire, `aria-current` et landmark sur la barre mobile, `autocomplete` sur le
   formulaire, curseur blob coupé si `prefers-reduced-motion`.
 - **Mentions légales** : vue `#mentions-legales` accessible depuis le pied de page.
+
+## Refonte mobile : UX et ergonomie (ajout)
+
+Constat sur téléphone : la carte profil repoussait le contenu d'un écran entier, trois barres
+se superposaient (capsule du haut, étiquette, barre du bas), le panneau de contenu laissait
+310 px de texte (carte dans une carte), et plusieurs détails n'étaient pas pensés pour le doigt.
+Références inchangées : tafac.fr et papillon.bzh (barre d'onglets, contrôle segmenté),
+vincelinise.com (capsule flottante), tomthings.fr (rebond tactile).
+
+- **En-tête compact** (`Sidebar.svelte`) : en dessous de 768 px, la carte profil se réduit à
+  l'avatar, au nom, aux rôles et à « lieu · heure ». Coordonnées et réseaux restent dans l'onglet
+  Contact, ils n'ont pas à occuper le premier écran.
+- **Une seule barre d'onglets** : la capsule du haut disparaît (elle répétait le nom de l'onglet,
+  que la barre du bas porte déjà). La barre du bas devient une capsule flottante (`.dock`) qui
+  reprend celle du haut, au-dessus de l'indicateur d'accueil (`viewport-fit=cover` +
+  `safe-area-inset-bottom`). L'onglet actif est une pilule encre. Retoucher l'onglet actif
+  remonte en haut de page, comme une barre native.
+- **Sous-navigation** : l'étiquette devient une barre segmentée collante, pleine largeur, qui
+  défile à l'horizontale (sections de À propos, filtres du Portfolio) et recentre la pilule
+  active. Sans sous-navigation (Parcours, Contact), plus rien de collant.
+- **Panneau sans cadre** (`.view-panel`) : sur téléphone le contenu repose sur la page, seules
+  les vraies cartes (projets, compétences, contact) ont un fond.
+- **Tactile** : les survols sont réservés aux appareils qui en ont (`@media (hover: hover)`),
+  sinon une pilule reste noire après un tap. Cibles d'au moins 44 px sur pointeur grossier
+  (36 px pour les pilules de compétences, très nombreuses). Champs à 16 px minimum (iOS zoome
+  sinon). Flèches du carrousel masquées (on balaie). Engrenage des préférences masqué : curseur
+  et défilement fluide n'ont pas de sens sans souris.
+- **Détails** : titres plus petits (`text-2xl` sur téléphone), marges d'ancre réduites,
+  placeholder de recherche raccourci, « idée ? » collé à son point d'interrogation, bouton de
+  fermeture de la fiche projet à 44 px et sous l'encoche.
+
+### Fiche projet, navigation et recherche sur téléphone (suite)
+
+- **Démos** : plus d'iframe incrustée dans le texte. Un bloc « Démo interactive » avec un bouton
+  « Utiliser la démo » ouvre la démo en plein écran (donc en version mobile sur téléphone), avec
+  ses pages ou son thème clair/sombre dans l'en-tête. Échap ou × la referme sans fermer la fiche.
+- **Rôle du projet** : découpé à chaque virgule (hors parenthèses) en une pilule par mission, au
+  lieu d'une seule pilule de 100 caractères.
+- **Fiche en feuille** : sur téléphone elle monte du bas avec une poignée ; tirer la poignée vers le
+  bas (plus de 140 px, ou un geste rapide) la ferme, le fond s'éclaircit pendant le geste. Le
+  bouton × reste pour le clavier et la souris.
+- **Sous-navigation en menu déroulant** (téléphone) : un bouton « Aller à · Profil » / « Catégorie ·
+  Tout » ouvre la liste des sections ou des catégories, avec compteurs et coche. Les pilules
+  restent sur écran large.
+- **Recherche plein écran** (`SearchOverlay.svelte`, téléphone) : toucher le champ ouvre une barre en
+  haut avec le clavier. Sans saisie : les technos les plus présentes. Pendant la saisie : technos qui
+  complètent le mot, puis projets (vignette, catégorie) qui ouvrent directement la fiche ; « Voir les
+  N résultats » applique la recherche à la galerie.
+
+### Composant `BottomSheet.svelte` (remplace la feuille propre à la fiche projet)
+
+Un seul composant porte la fiche projet et la recherche sur téléphone (fenêtre centrée sur écran large).
+
+- **Deux crans** : ouverture à 75 %, puis 100 % dès que le contenu défile, qu'on remonte le doigt, qu'on
+  tire la poignée vers le haut ou qu'on tape sur la poignée. `snap` est liable : la recherche force 100 %
+  au focus du champ et à la frappe.
+- **Fermeture** : poignée tirée vers le bas, ou contenu tiré vers le bas depuis le haut de la feuille. La
+  vitesse compte autant que la distance : un geste franc ferme d'un coup, un geste modéré redescend d'un
+  cran (100 % → 75 % → fermé). Échap, fond et × passent par la même sortie animée.
+- **Contenu** : snippets `children` et `header` (en-tête fixe, utilisé par la recherche), `scroller`
+  liable pour que le parent pilote le défilement (sommaire de la fiche).
+- **Recherche** : s'ouvre à 75 % avec les suggestions, sans clavier ; toucher le champ ou taper passe à 100 %.
+
+### Visionneuse d'images, liens vers les projets (suite)
+
+- **`ImageViewer.svelte`** : toute image de la fiche projet (couverture, captures) s'ouvre en plein
+  écran. Pincer ou molette pour zoomer vers le point touché, glisser pour se déplacer (l'image ne sort
+  jamais du cadre), double tap / double clic pour basculer à 2,5×, boutons + − et touches `+ − 0`, tap hors
+  de l'image, Échap ou × pour fermer. Les images sont focusables (Entrée ouvre).
+- **Parcours relié au portfolio** : chaque étape (formation, expériences) et chaque compétence clé porte
+  des pilules « projets liés » (`projectIds` dans `resume.ts`) qui ouvrent la fiche du projet ; un bouton
+  « Voir tous mes projets » clôt l'onglet. Dans À propos, le contexte des recommandations
+  (« LABOCEA · MyData », « Plinkk ») ouvre lui aussi la fiche.
+- Nuage d'icônes des titres conservé sur téléphone : sans cadre pour le rogner, il passait par-dessus la carte profil ; celle-ci est maintenant au-dessus (`z-1`), comme la barre collante.
+
+## Thème sombre (ajout)
+
+Même DA, mêmes rôles de couleur : le crème devient une encre violette (`--bg #15131b`,
+`--surface #1e1b27`), les pastels de domaine deviennent des teintes profondes avec texte clair
+(`--dom-*-bg` / `--dom-*-text`, définies dans `app.css` ; `domains.ts` ne porte plus que la
+teinte `hue`, identique dans les deux thèmes). `--accent` est éclairci (`#c09be0`) pour rester AA.
+`--on-ink` est le texte posé sur un aplat `--ink` (qui s'inverse), `--ink-rgb` sert aux survols
+translucides. Le bloc contact reste un panneau sombre dans les deux thèmes (`--contact-bg`).
+
+Le thème suit le système (`prefers-color-scheme`) tant qu'on n'a rien choisi ; l'interrupteur
+« Thème sombre » des paramètres mémorise le choix (`portfolio:theme`), et rechoisir la valeur du
+système rend la main au système. Un script en tête de `index.html` pose `data-theme` avant le
+premier rendu. L'engrenage reste visible sur écran tactile (seul le thème y est proposé).
