@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Aegis mark: a shield whose cut-out is an A, the dot standing in for its crossbar -->
+  <style>
+    .mark { fill: #1259c7; }
+    @media (prefers-color-scheme: dark) { .mark { fill: #5cbcf0; } }
+  </style>
+  <mask id="a">
+    <path fill="#fff" d="M32 3 57 12.5V31c0 14.5-10.2 25-25 30C17.200 56 7 45.500 7 31V12.500Z"/>
+    <path fill="none" stroke="#000" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round" d="M20.500 43.500 32 19l11.500 24.500"/>
+    <circle cx="32" cy="41" r="4"/>
+  </mask>
+  <rect class="mark" width="64" height="64" mask="url(#a)"/>
+</svg>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <script>// Démo AegisAI : l'interface réelle, avec une API simulée dans le navigateur (aucune donnée réelle).
+(function () {
+  "use strict";
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  var MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+  function series(days, base, acc) {
+    var out = [];
+    for (var i = days; i >= 1; i--) {
+      var d = new Date(2026, 10, 30 - (i - 1));
+      var count = Math.round(base * (0.75 + rnd() * 0.5));
+      var toxic = Math.round(count * (0.015 + rnd() * 0.02));
+      var a = acc - 1.5 + rnd() * 2.5;
+      var correct = Math.round(count * a / 100);
+      var fn = Math.round((count - correct) * 0.55);
+      var fp = count - correct - fn;
+      var tp = Math.max(0, toxic - fn);
+      var short = Math.round(count * 0.8), long = Math.round(count * 0.02);
+      out.push({
+        time_key: d.toISOString().slice(0, 10), label: d.getDate() + " " + MONTHS[d.getMonth()],
+        count: count, avg_length: 33 + rnd() * 6, toxic_count: toxic, safe_count: count - toxic,
+        evaluated_count: count, correct_count: correct, accuracy: +a.toFixed(1),
+        toxicity_rate: +(toxic / count * 100).toFixed(1), tp: tp, tn: correct - tp, fp: fp, fn: fn,
+        len_short: short, len_medium: count - short - long, len_long: long,
+      });
+    }
+    return out;
+  }
+  function sum(s, k) { return s.reduce(function (n, p) { return n + p[k]; }, 0); }
+  function analytics(base, bots) {
+    var s = series(30, base, 97.6), total = sum(s, "count"), tox = sum(s, "toxic_count");
+    return {
+      period: "day",
+      kpis: { total_messages: total, total_messages_fmt: total.toLocaleString("fr-FR"), delta_total: 12.4, avg_length: 35.8, delta_length: -1.2, toxicity_rate: +(tox / total * 100).toFixed(1), delta_toxicity: -0.4, model_accuracy: 97.8, delta_accuracy: 0.9, evaluated_messages: total },
+      series: s,
+      len_dist: { short: sum(s, "len_short"), medium: sum(s, "len_medium"), long: sum(s, "len_long") },
+      confusion: { tp: sum(s, "tp"), tn: sum(s, "tn"), fp: sum(s, "fp"), fn: sum(s, "fn") },
+      bot_stats: bots,
+      lang_stats: [
+        { code: "fr", count: Math.round(total * .64), pct: 64, avg_length: 48.2, toxic_rate: 1.8 },
+        { code: "en", count: Math.round(total * .21), pct: 21, avg_length: 27.4, toxic_rate: 3.1 },
+        { code: "es", count: Math.round(total * .09), pct: 9, avg_length: 24.9, toxic_rate: 2.2 },
+        { code: "de", count: Math.round(total * .06), pct: 6, avg_length: 31.0, toxic_rate: 1.4 },
+      ],
+    };
+  }
+
+  var bots = [
+    { id: 11, bot_name: "Lumen Guard", owner_id: "100000000000000001", rate_limit: 600, total_messages: 18240, avg_length: 36.1, toxic_messages: 402, pending_messages: 38, toxic_rate: 2.2, average_score: 6.1, accuracy: 97.9, last_activity: "2026-11-30 21:42:10" },
+    { id: 12, bot_name: "Lumen Staging", owner_id: "100000000000000001", rate_limit: 120, total_messages: 2310, avg_length: 29.4, toxic_messages: 61, pending_messages: 4, toxic_rate: 2.6, average_score: 7.4, accuracy: 96.8, last_activity: "2026-11-30 18:05:44" },
+  ];
+  function person(id, name, role) { return { discord_id: id, username: name, avatar_url: null, role: role, added_by: "100000000000000001", created_at: "2026-11-02T10:00:00Z" }; }
+  var members = [person("100000000000000001", "Camille", "owner"), person("100000000000000002", "Yanis", "manager"), person("100000000000000003", "Inès", "viewer")];
+  var org = { id: 1, name: "Atelier Lumen", slug: "atelier-lumen", owner_discord_id: "100000000000000001", my_role: "owner", plan_slug: "beta", plan_name: "Bêta gratuite", billing_status: "active", billing_email: "contact@lumen.example", keys_count: 2, members_count: 3, max_keys: 10, max_members: 10, created_at: "2026-11-02T10:00:00Z", members: members };
+  function key(id, name, desc, lim, r30, rm, tot, tox, score) {
+    return { id: id, bot_name: name, description: desc, owner_id: "100000000000000001", organization_id: 1, organization_name: "Atelier Lumen", my_role: "owner", rate_limit: lim, plan_slug: "beta", token_prefix: "ag_7Kd" + id, has_pending_token: false, token_revealed_at: "2026-11-03T09:00:00Z", is_revoked: false, requests_30d: r30, requests_month: rm, total_logged: tot, toxic_logged: tox, average_score: score, last_activity: "2026-11-30 21:42:10", created_at: "2026-11-03T08:30:00Z", managers: members.slice(1).map(function (m) { return Object.assign({ source: "organization" }, m); }) };
+  }
+  var keys = [key(11, "Lumen Guard", "Modération du serveur communautaire Lumen", 600, 18240, 7120, 18240, 402, 6.1), key(12, "Lumen Staging", "Environnement de test", 120, 2310, 880, 2310, 61, 7.4)];
+  var plan = { slug: "beta", name: "Bêta gratuite", description: "Accès complet pendant la bêta", monthly_price_cents: 0, currency: "EUR", default_rate_limit: 60, monthly_request_quota: null, max_keys: 10, max_members: 10, is_beta: true };
+
+  var triage = [
+    ["t'es vraiment nul à ce jeu, désinstalle", .93, "fr"], ["ferme-la un peu, personne t'a demandé", .91, "fr"], ["what a useless player, go back to tutorial", .88, "en"],
+    ["tu comprends rien, c'est pathétique", .86, "fr"], ["bande de bouffons, vous gâchez la partie", .83, "fr"], ["nobody wants you here, just leave", .79, "en"],
+    ["franchement ton avis on s'en fiche complètement", .74, "fr"], ["cállate ya, das pena", .72, "es"], ["t'as fini de spammer ou bien ?", .66, "fr"],
+    ["lol t'es une catastrophe mais je t'aime bien", .58, "fr"], ["you are so dumb sometimes haha", .52, "en"], ["arrête, tu me saoules avec tes questions", .49, "fr"],
+    ["c'est nul comme idée mais bon courage", .41, "fr"], ["tais-toi et joue", .38, "fr"], ["pas terrible ton montage, à refaire", .33, "fr"],
+  ].map(function (t, i) { return { id: 9000 + i, score: t[1], text: t[0], language: t[2], date: "2026-11-30 20:" + String(10 + i * 3).padStart(2, "0") + ":00" }; });
+  var triageDone = [];
+  var pendingBase = 1169;
+
+  function adminReq(id, name, desc, who, status, orgName, lim) {
+    return { id: id, requester_discord_id: "2000000000000000" + id, requester_username: who, requester_avatar_url: null, requester_dm_enabled: true, requester_guild_joined: true, organization_id: orgName ? 2 : null, organization_name: orgName, bot_name: name, description: desc, requested_rate_limit: lim, approved_rate_limit: status === "approved" ? lim : null, status: status, created_bot_id: status === "approved" ? 30 + id : null, reviewed_by: status === "pending" ? null : "Elouan", review_note: null, dm_status: status === "approved" ? "sent" : "not_sent", dm_error: null, created_at: "2026-11-29T14:2" + id + ":00Z", reviewed_at: status === "pending" ? null : "2026-11-29T16:00:00Z" };
+  }
+  var adminReqs = [adminReq(4, "Lumen Modo v2", "Seconde instance pour le serveur anglophone d'Atelier Lumen", "Camille", "pending", "Atelier Lumen", 300), adminReq(5, "Nookup", "Détection de toxicité dans les commentaires d'une app de réseau social", "Mathis", "pending", null, 200), adminReq(3, "Althéon Studio", "Modération des salons d'un studio de jeux indépendant", "Léa", "approved", null, 100)];
+  var admins = [["Elouan", 4820, true], ["Marvideo", 2310, true], ["Inès", 1544, false], ["Yanis", 903, false], ["Sacha", 411, false]].map(function (a, i) { return { discord_id: "30000000000000000" + i, username: a[0], avatar_url: null, nb_filtered: a[1], can_manage_bots: a[2], can_manage_admins: a[2] && i === 0 }; });
+  var requests = [
+    { id: 4, bot_name: "Lumen Modo v2", description: "Seconde instance pour le serveur anglophone", organization_id: 1, organization_name: "Atelier Lumen", requested_rate_limit: 300, approved_rate_limit: null, status: "pending", created_bot_id: null, has_pending_token: false, review_note: null, dm_status: "not_sent", dm_error: null, created_at: "2026-11-30T09:12:00Z", reviewed_at: null },
+    { id: 2, bot_name: "Lumen Staging", description: "Environnement de test", organization_id: 1, organization_name: "Atelier Lumen", requested_rate_limit: 120, approved_rate_limit: 120, status: "approved", created_bot_id: 12, has_pending_token: false, review_note: null, dm_status: "sent", dm_error: null, created_at: "2026-11-10T09:12:00Z", reviewed_at: "2026-11-10T11:00:00Z" },
+  ];
+
+  function overview() {
+    var s = series(30, 690, 97);
+    return {
+      period: "day", highlighted_bot_id: null, total_requests_30d: 20550, total_requests_month: 8000, keys: keys, requests: requests, organizations: [org],
+      notifications: [{ id: 1, kind: "key", title: "Votre clé Lumen Staging est prête", body: "Ouvrez l'onglet Clés API pour la révéler.", link_url: null, is_read: false, created_at: "2026-11-10T11:00:00Z" }],
+      analytics: analytics(690, bots),
+      usage_series: s.map(function (p) { return { date: p.time_key, label: p.label, requests: p.count, analyze: Math.round(p.count * .6), emotion: Math.round(p.count * .15), scan: Math.round(p.count * .25), toxic: p.toxic_count }; }),
+      recent_history: triage.slice(0, 8).map(function (t) { return { bot_id: 11, bot_name: "Lumen Guard", score: t.score, content: t.text, language: t.language, date: t.date }; }),
+      billing: { beta_mode: true, active_plan: plan, available_plans: [plan], scopes: [{ scope_type: "organization", organization_id: 1, name: "Atelier Lumen", plan_slug: "beta", plan_name: "Bêta gratuite", billing_status: "active", billing_email: "contact@lumen.example", monthly_requests: 8000, active_keys: 2, max_keys: 10, members_count: 3, max_members: 10, can_edit_billing: true }] },
+    };
+  }
+
+  var me = { authenticated: true, discord_id: "100000000000000001", username: "Camille", avatar_url: null, is_admin: true, role: "admin", can_manage_bots: true, can_manage_admins: true, dm_enabled: true, guild_joined: true, discord_dm_configured: true, discord_guild_join_configured: true, native_language: "fr", allowed_languages: null };
+
+  var BAD = ["nul", "ferme-la", "tais-toi", "pathétique", "bouffon", "idiot", "con ", "stupid", "useless", "dumb", "shut up", "leave", "déteste", "hate"];
+  function predict(text) {
+    var t = String(text || "").toLowerCase(), hits = BAD.filter(function (w) { return t.indexOf(w) >= 0; }).length;
+    var score = Math.min(0.98, hits ? 0.62 + hits * 0.17 : 0.03 + (t.length % 7) / 100);
+    var toxic = score >= 0.85;
+    return { score: score, is_toxic: toxic, threshold: 0.85, language: "fr", emotion: { label: toxic ? "colère" : hits ? "tristesse" : "joie", score: 0.86 } };
+  }
+
+  function reply(data, status) {
+    return new Response(JSON.stringify(data), { status: status || 200, headers: { "Content-Type": "application/json" } });
+  }
+  var realFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    var url = new URL(typeof input === "string" ? input : input.url, location.href);
+    var path = url.pathname, method = ((init && init.method) || (typeof input !== "string" && input.method) || "GET").toUpperCase();
+    var body = {};
+    try { body = JSON.parse((init && init.body) || "{}"); } catch (e) { /* corps vide */ }
+    var m;
+    var latency = function (r) { return new Promise(function (ok) { setTimeout(function () { ok(r); }, 120); }); };
+
+    if (path === "/predict" || path === "/analyze" || path === "/scan") return latency(reply(predict(body.text)));
+    if (path.indexOf("/api/") !== 0) return realFetch(input, init);
+    if (path === "/api/auth/me") return latency(reply(me));
+    if (path === "/api/dashboard/overview") return latency(reply(overview()));
+    if (path === "/api/admin/stats" || path === "/api/stats") return latency(reply(analytics(2400, bots)));
+    if (path === "/api/triage/items") {
+      return latency(reply({ messages: triage, pending_count: pendingBase - triageDone.length, languages: [{ code: "fr", count: 842 }, { code: "en", count: 201 }, { code: "es", count: 64 }, { code: "de", count: 31 }], undetected_count: 31, has_undetected: true, has_more: true, claim_id: url.searchParams.get("claim_id") }));
+    }
+    if (path === "/api/triage" && method === "POST") {
+      var i = triage.findIndex(function (t) { return t.id === body.id; });
+      if (i >= 0) { triageDone.push(triage.splice(i, 1)[0]); }
+      return latency(reply({ ok: true }));
+    }
+    if (path === "/api/triage/undo") { var back = triageDone.pop(); if (back) triage.unshift(back); return latency(reply({ id: back ? back.id : null })); }
+    if (path === "/api/admin/key-requests" && method === "GET") return latency(reply(adminReqs));
+    if ((m = path.match(/^\/api\/admin\/key-requests\/(\d+)\/(approve|reject)$/))) {
+      var r = adminReqs.find(function (x) { return x.id === +m[1]; });
+      if (r) { r.status = m[2] === "approve" ? "approved" : "rejected"; r.reviewed_at = new Date().toISOString(); r.reviewed_by = "Camille"; r.dm_status = m[2] === "approve" ? "sent" : "not_sent"; if (m[2] === "approve") r.approved_rate_limit = body.rate_limit || r.requested_rate_limit; }
+      return latency(reply({ bot_id: 40, dm_status: "sent", dm_error: null }));
+    }
+    if (path === "/api/admin/bots") return latency(reply(bots));
+    if (path === "/api/admin/users" && method === "GET") return latency(reply(admins));
+    if (path === "/api/dashboard/key-requests" && method === "POST") {
+      requests.unshift({ id: 50 + requests.length, bot_name: body.bot_name || "Nouvelle clé", description: body.description || "", organization_id: body.organization_id || null, organization_name: body.organization_id ? "Atelier Lumen" : null, requested_rate_limit: body.requested_rate_limit || 60, approved_rate_limit: null, status: "pending", created_bot_id: null, has_pending_token: false, review_note: null, dm_status: "not_sent", dm_error: null, created_at: new Date().toISOString(), reviewed_at: null });
+      return latency(reply({ id: 50 }));
+    }
+    if ((m = path.match(/^\/api\/dashboard\/keys\/(\d+)\/(reveal|rotate)$/))) {
+      var tok = "ag_demo_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
+      return latency(reply({ bot_id: +m[1], bot_name: "Lumen Guard", token: tok, token_prefix: tok.slice(0, 9) }));
+    }
+    if (path === "/api/organizations" && method === "POST") return latency(reply({ id: 2 }));
+    return latency(reply({ ok: true }));
+  };
+
+  function FakeSocket() { var s = this; s.readyState = 3; setTimeout(function () { if (s.onclose) s.onclose({}); }, 0); }
+  FakeSocket.prototype = { send: function () {}, close: function () {}, addEventListener: function () {} };
+  FakeSocket.CONNECTING = 0; FakeSocket.OPEN = 1; FakeSocket.CLOSING = 2; FakeSocket.CLOSED = 3;
+  window.WebSocket = FakeSocket;
+
+  // Le routeur de l'application lit window.location : on se place sur la page demandée (?p=/admin).
+  var start = new URLSearchParams(location.search).get("p") || "/dashboard";
+  history.replaceState(null, "", start);
+  window.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (a && /\/(logout|login)$/.test(a.pathname)) e.preventDefault();
+  }, true);
+})();
+</script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080f22" media="(prefers-color-scheme: dark)" />
+    <title>Aegis AI — Modération & Inférence Haute Performance</title>
+    <link rel="icon" type="image/svg+xml" href="/demo/aegisai/logo.svg" />
+    <style>@font-face{font-family:IBM Plex Sans;font-weight:400 600;font-display:swap;src:url(/demo/aegisai/fonts/plex-sans.woff2)format("woff2")}@font-face{font-family:SN Pro;font-weight:500;font-display:swap;src:url(/demo/aegisai/fonts/SNPro-500-latin.woff2)format("woff2")}@font-face{font-family:SN Pro;font-weight:600;font-display:swap;src:url(/demo/aegisai/fonts/SNPro-600-latin.woff2)format("woff2")}@font-face{font-family:SN Pro;font-weight:700;font-display:swap;src:url(/demo/aegisai/fonts/SNPro-700-latin.woff2)format("woff2")}@font-face{font-family:Fraunces;font-style:italic;font-weight:600;font-display:swap;src:url(/demo/aegisai/fonts/fraunces-italic.woff2)format("woff2")}</style>
+    <script type="module" crossorigin src="/demo/aegisai/assets/index-DUtMbWb8.js"></script>
+    <link rel="stylesheet" crossorigin href="/demo/aegisai/assets/index-JINhIxlp.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
