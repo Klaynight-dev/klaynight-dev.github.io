@@ -4,8 +4,8 @@
     { id: "profil", label: "Profil", icon: "User" },
     { id: "savoir-faire", label: "Savoir-faire", icon: "Palette" },
     { id: "selection", label: "Sélection", icon: "Bookmark" },
-    { id: "stack", label: "Stack", icon: "Code" },
-    { id: "recommandations", label: "Recommandations", icon: "TextBubble" }
+    { id: "recommandations", label: "Recommandations", icon: "TextBubble" },
+    { id: "stack", label: "Stack", icon: "Code" }
   ];
 </script>
 
@@ -15,16 +15,21 @@
   import { domainColors } from "../data/domains";
   import Papicon from "./Papicon.svelte";
   import IconCloud from "./IconCloud.svelte";
-  import Marked from "./Marked.svelte";
+  import ProjectText from "./ProjectText.svelte";
   import ProjectGallery from "./ProjectGallery.svelte";
   import { reveal } from "../actions/reveal";
+  import { projectsForSkill, skillQuery } from "../skills";
 
   let {
     onViewPortfolio,
-    onSelectProject
+    onContact,
+    onSelectProject,
+    onSearchSkill
   }: {
     onViewPortfolio?: () => void;
+    onContact?: () => void;
     onSelectProject?: (project: Project) => void;
+    onSearchSkill?: (query: string) => void;
   } = $props();
 
   // Every file in assets/images, keyed by its path relative to that folder as referenced in resume.ts.
@@ -44,6 +49,41 @@
   // drag the last items in for a full second.
   const staggerDelay = (i: number) => Math.min(i, 6) * 60;
 
+  // Recommandations arrows: scroll one card (+ gap) at a time; snap handles the alignment.
+  let strip: HTMLElement;
+  let canPrev = $state(false);
+  let canNext = $state(false);
+  // An arrow only shows when the strip can still move that way (1px slack for subpixel rounding).
+  const updateArrows = () => {
+    canPrev = strip.scrollLeft > 1;
+    canNext = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+  };
+  $effect(() => {
+    updateArrows();
+    const ro = new ResizeObserver(updateArrows);
+    ro.observe(strip);
+    return () => ro.disconnect();
+  });
+  // Mouse drag-to-scroll. Touch already swipes natively, so only the mouse is handled here.
+  let dragging = $state(false);
+  let dragStartX = 0;
+  let dragStartScroll = 0;
+  const dragStart = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartScroll = strip.scrollLeft;
+    strip.setPointerCapture(e.pointerId);
+  };
+  const dragMove = (e: PointerEvent) => {
+    if (dragging) strip.scrollLeft = dragStartScroll - (e.clientX - dragStartX);
+  };
+  const dragEnd = () => (dragging = false); // snap kicks back in once the class is removed
+  const scrollQuotes = (dir: 1 | -1) => {
+    const card = strip.querySelector<HTMLElement>(".quote-card");
+    strip.scrollBy({ left: dir * ((card?.offsetWidth ?? 320) + 16), behavior: "smooth" });
+  };
+
 </script>
 
 <div class="flex flex-col gap-12 animate-fade-in">
@@ -56,8 +96,17 @@
 
     <div class="text-ink-muted leading-relaxed space-y-4 text-base max-w-2xl">
       {#each biography as paragraph}
-        <p><Marked text={paragraph} /></p>
+        <p><ProjectText text={paragraph} /></p>
       {/each}
+    </div>
+
+    <div class="flex flex-wrap gap-2 pt-2">
+      <button type="button" class="pill pill-primary px-5 py-3 text-sm" onclick={() => onViewPortfolio?.()}>
+        Voir mes projets <Papicon icon="ArrowRight" size={14} />
+      </button>
+      <button type="button" class="pill pill-neutral px-5 py-3 text-sm" onclick={() => onContact?.()}>
+        Me contacter
+      </button>
     </div>
   </section>
 
@@ -87,7 +136,7 @@
               <span style="color: {domain.text};"><Papicon icon={serviceIcons[i % serviceIcons.length]} size={20} /></span>
               {service.title}
             </h3>
-            <p class="text-sm text-ink-muted leading-relaxed"><Marked text={service.description} /></p>
+            <p class="text-sm text-ink-muted leading-relaxed"><ProjectText text={service.description} /></p>
             <div class="flex flex-wrap gap-1.5 mt-1">
               {#each service.projectIds as id}
                 {@const project = projects.find((p) => p.id === id)}
@@ -126,43 +175,6 @@
     {/if}
   </section>
 
-  <!-- Skills -->
-  <section id="stack" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
-    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Code", "Gears", "Zap", "Grid"]} />Mes <span class="title-mark">compétences</span></h2>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
-      {#each skillCategories as category, i}
-        {@const domain = domainColors[category.domain]}
-        <div
-          class="card p-5 md:p-6 flex flex-col gap-3.5"
-          use:reveal={{ delay: staggerDelay(i) }}
-        >
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-mono font-semibold uppercase tracking-wider text-ink-muted-strong">{category.name}</h3>
-            <span class="w-2 h-2 rounded-full shrink-0" style="background: {domain.hue};" title={category.name}></span>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            {#each category.skills as skill}
-              <div class="pill pill-neutral px-3 py-1.5 text-xs">
-                {#if skill.type === 'img' && skill.icon && screenshotMap[skill.icon]}
-                  <img src={screenshotMap[skill.icon]} alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
-                {:else if skill.type === 'cdn' && skill.icon}
-                  <img src={skill.icon.startsWith('http') ? skill.icon : `https://cdn.simpleicons.org/${skill.icon}`} alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
-                {:else}
-                  <span class="shrink-0 flex items-center justify-center" style="color: var(--accent);">
-                    <Papicon icon={skill.icon || 'code'} size={12} />
-                  </span>
-                {/if}
-                <span>{skill.name}</span>
-              </div>
-            {/each}
-          </div>
-        </div>
-      {/each}
-    </div>
-  </section>
-
   <!-- Testimonials -->
   <!-- Recommandations: strip of flat quote cards that scrolls sideways (papillon.bzh reviews),
        context in a grey pill (beta.tomthings.fr), personal heading (vincelinise.com). -->
@@ -174,7 +186,9 @@
 
     <!-- tabindex: a scrollable region must be reachable to scroll it with the keyboard -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="quote-strip" role="region" aria-label="Recommandations" tabindex="0">
+    <div class="quote-wrap">
+    <div class="quote-strip" class:dragging role="region" aria-label="Recommandations" tabindex="0" bind:this={strip} onscroll={updateArrows}
+      onpointerdown={dragStart} onpointermove={dragMove} onpointerup={dragEnd} onpointercancel={dragEnd}>
       <ul class="quote-track">
         {#each testimonials as item}
           {@const avatarSrc = screenshotMap[item.avatar] ?? (item.avatar.startsWith("http") ? item.avatar : "")}
@@ -198,6 +212,65 @@
           </li>
         {/each}
       </ul>
+    </div>
+      {#if canPrev}
+        <button type="button" class="quote-arrow quote-arrow-prev" aria-label="Recommandation précédente" onclick={() => scrollQuotes(-1)}><Papicon icon="ArrowLeft" size={16} /></button>
+      {/if}
+      {#if canNext}
+        <button type="button" class="quote-arrow quote-arrow-next" aria-label="Recommandation suivante" onclick={() => scrollQuotes(1)}><Papicon icon="ArrowRight" size={16} /></button>
+      {/if}
+    </div>
+  </section>
+
+  <!-- Skills -->
+  <section id="stack" class="flex flex-col gap-4 scroll-mt-32" use:reveal>
+    <h2 class="cloud-host text-3xl md:text-4xl font-display font-semibold text-ink leading-tight"><IconCloud icons={["Code", "Gears", "Zap", "Grid"]} />Mes <span class="title-mark">compétences</span></h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+      {#each skillCategories as category, i}
+        {@const domain = domainColors[category.domain]}
+        <div
+          class="card p-5 md:p-6 flex flex-col gap-3.5"
+          use:reveal={{ delay: staggerDelay(i) }}
+        >
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-mono font-semibold uppercase tracking-wider text-ink-muted-strong">{category.name}</h3>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background: {domain.hue};" title={category.name}></span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            {#each category.skills as skill}
+              {@const related = projectsForSkill(skill.name)}
+              {#snippet body()}
+                {#if skill.type === 'img' && skill.icon && screenshotMap[skill.icon]}
+                  <img src={screenshotMap[skill.icon]} alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
+                {:else}
+                  <span class="shrink-0 flex items-center justify-center" style="color: var(--accent);">
+                    <Papicon icon={skill.icon || 'code'} size={12} />
+                  </span>
+                {/if}
+                <span>{skill.name}</span>
+              {/snippet}
+              {#if related.length > 0}
+                <button
+                  type="button"
+                  class="pill pill-neutral skill-link px-3 py-1.5 text-xs"
+                  title="Voir les {related.length} projet{related.length > 1 ? 's' : ''} avec {skill.name}"
+                  onclick={() => onSearchSkill?.(skillQuery(skill.name))}
+                >
+                  {@render body()}
+                  <span class="skill-count">{related.length}</span>
+                  <Papicon icon="ArrowRight" size={11} />
+                </button>
+              {:else}
+                <div class="pill pill-neutral px-3 py-1.5 text-xs" style="cursor: default;">
+                  {@render body()}
+                </div>
+              {/if}
+            {/each}
+          </div>
+        </div>
+      {/each}
     </div>
   </section>
 </div>

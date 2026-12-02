@@ -299,6 +299,21 @@
   font-weight: 600;
 }
 
+/* Nom de projet dans un texte : cliquable, il ouvre la fiche (lien #projet/<id>). */
+.project-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s, background 0.15s;
+  border-radius: 4px;
+}
+.project-link:hover {
+  background: var(--accent-soft);
+  text-decoration-style: solid;
+}
+
 .eyebrow {
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -614,12 +629,12 @@
   right: -0.375rem;
   top: calc(100% + 0.75rem);
   z-index: 50;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.375rem;
-  width: 15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 16rem;
   padding: 0.375rem;
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   background: var(--surface);
   box-shadow: 0 18px 40px -16px rgba(23, 21, 29, 0.3), 0 0 0 1px rgba(23, 21, 29, 0.04);
   transform-origin: calc(100% - 1.75rem) -0.5rem;
@@ -633,35 +648,48 @@
 }
 .setting-tile {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  min-height: 6.5rem;
-  padding: 0.85rem;
-  border-radius: 1.15rem;
-  background: var(--surface-muted);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.9rem;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.27s var(--ease-jiggle), background-color 0.2s ease, color 0.2s ease;
-}
-.setting-tile > :first-child {
-  margin-bottom: auto;
+  transition: transform 0.27s var(--ease-jiggle), background-color 0.15s ease;
 }
 .setting-tile:hover {
-  transform: scale(1.03);
+  background: var(--surface-muted);
 }
 .setting-tile:active {
-  transform: scale(0.92);
+  transform: scale(0.97);
 }
-.setting-tile[aria-checked="true"] {
+.setting-switch {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.3rem;
+  border-radius: 999px;
+  background: var(--ink-muted-strong);
+  opacity: 0.35;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+.setting-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.27s var(--ease-spring);
+}
+.setting-tile[aria-checked="true"] .setting-switch {
   background: var(--ink);
-  color: #ffffff;
+  opacity: 1;
 }
-.setting-state {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  opacity: 0.7;
+.setting-tile[aria-checked="true"] .setting-switch::after {
+  transform: translateX(0.95rem);
 }
 
 .filter-count {
@@ -717,6 +745,13 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 3rem), transparent);
   mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 3rem), transparent);
 }
+/* Snap off while dragging, otherwise it fights the pointer.
+   No cursor rule here: the blob cursor (html.custom-cursor-on) owns the pointer. */
+.quote-strip.dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  user-select: none;
+}
 .quote-strip::-webkit-scrollbar {
   display: none;
 }
@@ -742,6 +777,36 @@
 }
 .quote-card:hover {
   transform: rotate(-1deg) translateY(-2px);
+}
+.quote-wrap {
+  position: relative;
+}
+.quote-arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+  transition: transform 0.35s var(--ease-spring);
+}
+.quote-arrow-prev {
+  left: 0.5rem;
+}
+.quote-arrow-next {
+  right: 0.5rem;
+}
+.quote-arrow:hover {
+  transform: scale(1.08);
+}
+.quote-arrow:active {
+  transform: scale(0.94);
 }
 .quote-context {
   padding: 0.3rem 0.7rem;
@@ -960,6 +1025,93 @@
   animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Resume "En bref" façon assistant IA (Gemini / One UI) : bordure en degrade
+   doux, etincelle, texte qui se revele mot a mot. */
+.ai-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(138, 85, 174, 0.16), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgba(91, 141, 239, 0.16), transparent 55%),
+    var(--surface);
+  box-shadow: inset 0 0 0 1px rgba(138, 85, 174, 0.22), 0 10px 30px -14px rgba(var(--accent-rgb), 0.4);
+}
+.ai-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted-strong);
+}
+.ai-summary-icon {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+/* Etoiles a la One UI / Gemini : chacune retrecit, disparait et reapparait,
+   en decalage, pendant que le texte se genere, puis elles se posent. */
+.ai-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aiTwinkle 0.4s ease-in-out both;
+}
+g:nth-child(2) > .ai-star {
+  animation-delay: 0.05s;
+}
+g:nth-child(3) > .ai-star {
+  animation-delay: 0.1s;
+}
+@keyframes aiTwinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(0) rotate(-60deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.2) rotate(15deg);
+    opacity: 1;
+  }
+}
+.ai-summary-text {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.ai-word {
+  display: inline-block;
+  opacity: 0;
+  animation: aiWord 0.4s ease-out forwards;
+}
+@keyframes aiWord {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-word {
+    animation: none;
+    opacity: 1;
+  }
+  .ai-star {
+    animation: none;
+  }
+}
+
 /* Scroll-reveal — realizes the MOTION 2 dial (see DESIGN.md): a one-shot
    fade-up per section/card as it enters the viewport, no scroll choreography. */
 .reveal {
@@ -989,6 +1141,8 @@
   .nav-pill-icon svg,
   .drawer-pill,
   .setting-tile,
+  .setting-switch,
+  .setting-switch::after,
   .tl-logo,
   .quote-card,
   .avatar-deck-card {
@@ -1008,4 +1162,70 @@
 
 html.custom-cursor-on * {
   cursor: none;
+}
+
+/* ==========================================================
+   Compétences cliquables, lien d'évitement, page légale
+   ========================================================== */
+
+/* Compétence qui mène au Portfolio : le nombre de projets et la flèche disent qu'on peut cliquer. */
+/* Le survol garde un fond clair : les logos sombres (Nest, Bun, Prisma…) restent lisibles. */
+.skill-link:hover,
+.skill-link:focus-visible {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  transform: translateY(-1px);
+}
+.skill-count {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  opacity: 0.6;
+}
+.skill-link svg:last-child {
+  opacity: 0.5;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.skill-link:hover svg:last-child,
+.skill-link:focus-visible svg:last-child {
+  opacity: 1;
+  color: var(--accent);
+  transform: translateX(2px);
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10000;
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.legal h3 {
+  margin-top: 2rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.legal p,
+.legal li {
+  color: var(--ink-muted-strong);
+  line-height: 1.7;
+  max-width: 65ch;
+}
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.legal a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

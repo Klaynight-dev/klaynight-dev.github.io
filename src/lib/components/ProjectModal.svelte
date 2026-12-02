@@ -4,9 +4,29 @@
   import type { Project } from "../data/projects";
   import { lockScroll, unlockScroll } from "../scroll";
   import ProjectCover from "./ProjectCover.svelte";
+  import ProjectText, { segments } from "./ProjectText.svelte";
   import { domainColors, projectCategoryDomain } from "../data/domains";
 
   let { project, screenshots, onClose }: { project: Project | null; screenshots: Record<string, string>; onClose: () => void } = $props();
+
+  let demoPath = $state("/dashboard");
+  // Démos découpées en petits morceaux (section.demo = nom du morceau) : thème partagé par
+  // tous les iframes, hauteur renvoyée par chacun via postMessage.
+  let demoTheme = $state<"light" | "dark">("light");
+  let demoHeights = $state<Record<string, number>>({});
+
+  function setDemoTheme(theme: "light" | "dark") {
+    demoTheme = theme;
+    dialogEl?.querySelectorAll<HTMLIFrameElement>("iframe[data-demo-piece]").forEach((f) =>
+      f.contentWindow?.postMessage({ kotboTheme: theme }, location.origin)
+    );
+  }
+
+  function handleDemoMessage(e: MessageEvent) {
+    if (e.origin !== location.origin) return;
+    const { kotboDemoHeight, piece } = e.data ?? {};
+    if (typeof piece === "string" && typeof kotboDemoHeight === "number") demoHeights[piece] = kotboDemoHeight;
+  }
 
   let dialogEl: HTMLDivElement | undefined = $state();
   let lastFocused: HTMLElement | null = null;
@@ -24,6 +44,11 @@
       lastFocused.focus();
       lastFocused = null;
     }
+  });
+
+  // Le dialogue reste monté quand on passe d'un projet à un autre via un lien : on le remonte.
+  $effect(() => {
+    if (project?.id) dialogEl?.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
 
   function handleKeydown(e: KeyboardEvent) {
@@ -50,6 +75,8 @@
     }
   }
 </script>
+
+<svelte:window onmessage={handleDemoMessage} />
 
 {#if project}
   {@const domain = domainColors[projectCategoryDomain[project.category]]}
@@ -130,11 +157,17 @@
           </header>
 
           <!-- "En bref" summary box, after Tom's article layout -->
-          <div class="rounded-2xl p-5 flex flex-col gap-2" style="background: var(--surface-muted);">
-            <span class="flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <Papicon icon="Sparkles" size={14} /> En bref
+          <div class="ai-summary">
+            <span class="ai-summary-label">
+              <span class="ai-summary-icon"><svg width="22" height="22" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                <g transform="translate(-1 0) scale(0.9)"><path class="ai-star" d="M12 2C12.8 8 16 11.2 22 12C16 12.8 12.8 16 12 22C11.2 16 8 12.8 2 12C8 11.2 11.2 8 12 2Z" /></g>
+                <g transform="translate(15 13) scale(0.5)"><path class="ai-star" d="M12 2C12.8 8 16 11.2 22 12C16 12.8 12.8 16 12 22C11.2 16 8 12.8 2 12C8 11.2 11.2 8 12 2Z" /></g>
+                <g transform="translate(17 0) scale(0.35)"><path class="ai-star" d="M12 2C12.8 8 16 11.2 22 12C16 12.8 12.8 16 12 22C11.2 16 8 12.8 2 12C8 11.2 11.2 8 12 2Z" /></g>
+              </svg></span> Résumé
             </span>
-            <p class="text-sm leading-relaxed" style="color: var(--ink-muted-strong);">{project.description}</p>
+            <p class="ai-summary-text">
+              {#each segments(project.description, project.id).flatMap((s) => s.text.split(" ").filter(Boolean).map((word) => ({ word, id: s.id }))) as { word, id }, i}{#if id}<a href="#projet/{id}" class="project-link ai-word" style="animation-delay: {Math.min(i * 28, 900) + 150}ms">{word}</a>{:else}<span class="ai-word" style="animation-delay: {Math.min(i * 28, 900) + 150}ms">{word}</span>{/if}{" "}{/each}
+            </p>
           </div>
 
           {#if project.stats}
@@ -152,8 +185,58 @@
             <section id="project-section-{i}" class="flex flex-col gap-3 pt-4 scroll-mt-6">
               <h3 class="text-2xl font-display font-semibold text-ink">{section.title}</h3>
               {#each section.body.split("\n\n") as paragraph}
-                <p class="text-[0.95rem] text-ink leading-relaxed">{paragraph}</p>
+                <p class="text-[0.95rem] text-ink leading-relaxed"><ProjectText text={paragraph} exclude={project.id} /></p>
               {/each}
+              {#if typeof section.demo === "string" && project.demo}
+                <!-- Morceau de démo : reste dans la colonne de texte, le sommaire reste visible -->
+                <div class="mt-3 flex flex-col gap-2">
+                  <div class="flex gap-1.5 justify-end" role="group" aria-label="Thème de la démo">
+                    {#each [["light", "Thème clair"], ["dark", "Thème sombre"]] as [value, label]}
+                      <button
+                        type="button"
+                        class="pill px-3 py-1 text-xs {demoTheme === value ? 'pill-primary' : 'pill-neutral'}"
+                        aria-pressed={demoTheme === value}
+                        onclick={() => setDemoTheme(value as "light" | "dark")}
+                      >
+                        {label}
+                      </button>
+                    {/each}
+                  </div>
+                  <iframe
+                    src="{project.demo.src}?p={section.demo}&theme={demoTheme}"
+                    data-demo-piece={section.demo}
+                    title="Démo interactive : {section.title}"
+                    loading="lazy"
+                    class="w-full rounded-2xl border border-border shadow-sm bg-transparent"
+                    style="height: {demoHeights[section.demo] ?? 320}px;"
+                  ></iframe>
+                </div>
+              {:else if section.demo === true && project.demo}
+                <!-- Demo jouable : plus large que la colonne de texte pour que le tableau de bord reste lisible -->
+                <div class="relative z-[1] mt-3 flex flex-col gap-3 lg:-mx-55 lg:p-3 lg:rounded-3xl" style="background: var(--bg);">
+                  <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pages de la démo">
+                    {#each project.demo.views as view}
+                      <button
+                        type="button"
+                        class="pill px-3 py-1.5 text-xs {demoPath === view.path ? 'pill-primary' : 'pill-neutral'}"
+                        aria-pressed={demoPath === view.path}
+                        onclick={() => (demoPath = view.path)}
+                      >
+                        {view.label}
+                      </button>
+                    {/each}
+                  </div>
+                  {#key demoPath}
+                    <iframe
+                      src="{project.demo.src}?p={encodeURIComponent(demoPath)}"
+                      title="Démo interactive de {project.title} (données fictives)"
+                      loading="lazy"
+                      class="w-full h-[70vh] min-h-120 rounded-2xl border border-border shadow-sm bg-white"
+                    ></iframe>
+                  {/key}
+                  <p class="text-xs text-ink-muted">Données de démonstration : tout se passe dans votre navigateur.</p>
+                </div>
+              {/if}
               {#if section.image && screenshots[section.image]}
                 <figure class="mt-3 flex flex-col gap-2">
                   <img

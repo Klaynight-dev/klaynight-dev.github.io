@@ -4,7 +4,6 @@
   import ProjectGallery from "./lib/components/ProjectGallery.svelte";
   import CustomCursor from "./lib/components/CustomCursor.svelte";
   import SmoothScroll from "./lib/components/SmoothScroll.svelte";
-  import ScrollToTop from "./lib/components/ScrollToTop.svelte";
   import ProjectModal from "./lib/components/ProjectModal.svelte";
   import { reveal } from "./lib/actions/reveal";
   import { projects, type Project } from "./lib/data/projects";
@@ -12,8 +11,13 @@
   import { domainColors } from "./lib/data/domains";
   import Papicon from "./lib/components/Papicon.svelte";
   import IconCloud from "./lib/components/IconCloud.svelte";
-  import Marked from "./lib/components/Marked.svelte";
+  import ScrollToTop from "./lib/components/ScrollToTop.svelte";
+  import ProjectText from "./lib/components/ProjectText.svelte";
   import { Github } from "lucide-svelte";
+  import Search from "lucide-svelte/icons/search";
+  import X from "lucide-svelte/icons/x";
+  import { searchProjects } from "./lib/search";
+  import Linkedin from "lucide-svelte/icons/linkedin";
   import { scrollToTop } from "./lib/scroll";
 
   // Every file in assets/images, keyed by its path relative to that folder as referenced in resume.ts.
@@ -34,7 +38,8 @@
     { id: "all", label: "Tout", icon: "Grid" },
     { id: "Web Development", label: "Développement Web", icon: "Code" },
     { id: "Web Design", label: "Design Web", icon: "Palette" },
-    { id: "Applications", label: "Applications", icon: "Tasks" }
+    { id: "Applications", label: "Applications", icon: "Tasks" },
+    { id: "IA", label: "IA", icon: "Sparkles" }
   ] as const;
 
   // Stagger delay for timeline/competence cards, capped so a long list
@@ -45,10 +50,10 @@
   // Tabs reachable by link (klaynight.fr/#portfolio), so a link shared on Discord or
   // LinkedIn opens straight on the projects or the contact form. À propos has no hash:
   // its own anchors (#profil, #stack...) stay free for the section summary.
-  const tabHashes: Record<string, string> = { resume: "#parcours", portfolio: "#portfolio", contact: "#contact" };
+  const tabHashes: Record<string, string> = { resume: "#parcours", portfolio: "#portfolio", contact: "#contact", legal: "#mentions-legales" };
   const tabFromHash = () => Object.keys(tabHashes).find((id) => tabHashes[id] === location.hash);
 
-  let activeTab = $state(tabFromHash() ?? "about"); // 'about', 'resume', 'portfolio', 'contact'
+  let activeTab = $state(tabFromHash() ?? (new URLSearchParams(location.search).has("q") ? "portfolio" : "about")); // 'about', 'resume', 'portfolio', 'contact', 'legal'
 
   // A new tab is a new page: start it from the top instead of the old scroll position.
   function goToTab(id: string) {
@@ -71,7 +76,15 @@
   let settingsOpen = $state(false);
   let settingsContainer = $state<HTMLDivElement | null>(null);
 
-  const currentTab = $derived(tabs.find((t) => t.id === activeTab) ?? tabs[0]);
+  const currentTab = $derived(
+    tabs.find((t) => t.id === activeTab) ?? (activeTab === "legal" ? { id: "legal", label: "Mentions légales", icon: "Paper" } : tabs[0])
+  );
+
+  // One title per view, so the tab, the history and screen readers say where the reader is.
+  $effect(() => {
+    if (selectedProject) document.title = `${selectedProject.title} · Elouan Passereau`;
+    else document.title = activeTab === "about" ? "Elouan Passereau · Développeur web & applicatif" : `${currentTab.label} · Elouan Passereau`;
+  });
 
   // Sticky top bar: its second row holds the current tab's sub-navigation
   // (section summary on À propos, filters on Portfolio).
@@ -105,17 +118,35 @@
   // Project filtering state
   let projectFilter = $state("all");
   const filteredProjects = $derived(
-    projectFilter === "all" ? projects : projects.filter(p => p.category === projectFilter)
+    projectFilter === "all" ? projects : projects.filter(p => p.category === projectFilter || p.alsoIn?.includes(projectFilter as Project["category"]))
   );
+
+  // La recherche porte sur tous les projets et passe devant le filtre de
+  // categorie : on cherche un mot, pas un rayon.
+  // La recherche vit aussi dans l'URL (?q=svelte), pour la partager ou la retrouver.
+  let projectQuery = $state(new URLSearchParams(location.search).get("q") ?? "");
+  $effect(() => {
+    const url = new URL(location.href);
+    if (projectQuery.trim()) url.searchParams.set("q", projectQuery.trim());
+    else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+  });
+  let searchInput: HTMLInputElement | undefined = $state();
+  const searchResult = $derived(searchProjects(projects, projectQuery));
+  const searching = $derived(projectQuery.trim().length > 0);
+  const shownProjects = $derived(searching ? searchResult.items : filteredProjects);
 
   // Project detail modal, shared between the Portfolio tab's full gallery
   // and the featured-projects gallery in PresetView.
-  let selectedProject = $state<Project | null>(null);
+  // The open project lives in the URL (#projet/<id>): shareable, and Back closes it.
+  const projectFromHash = () => projects.find((p) => location.hash === `#projet/${p.id}`) ?? null;
+  let selectedProject = $state<Project | null>(projectFromHash());
   function openProject(project: Project) {
-    selectedProject = project;
+    location.hash = `#projet/${project.id}`; // hashchange does the rest
   }
   function closeProject() {
     selectedProject = null;
+    if (location.hash.startsWith("#projet/")) history.replaceState(null, "", tabHashes[activeTab] ?? location.pathname + location.search);
   }
 
   // Contact Form Submission
@@ -175,20 +206,27 @@
 
 {#snippet settingTile(label: string, icon: string, checked: boolean, toggle: () => void)}
   <button type="button" role="switch" data-no-blobity aria-checked={checked} onclick={toggle} class="setting-tile">
-    <Papicon {icon} size={20} />
-    <span class="text-sm font-semibold leading-tight">{label}</span>
-    <span class="setting-state">{checked ? "Activé" : "Désactivé"}</span>
+    <Papicon {icon} size={18} />
+    <span class="flex-1 text-sm font-medium">{label}</span>
+    <span class="setting-switch" aria-hidden="true"></span>
   </button>
 {/snippet}
 
 <svelte:window
   bind:scrollY
   onhashchange={() => {
+    selectedProject = projectFromHash();
     const id = tabFromHash();
     if (id) goToTab(id);
   }}
   onkeydown={(e) => {
     if (e.key === "Escape" && settingsOpen) settingsOpen = false;
+    // Ctrl+F (Windows/Linux) / Cmd+F (macOS) → recherche de projets plutôt que celle du navigateur
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "f" && activeTab === "portfolio" && searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
   }}
   onpointerdown={(e) => {
     if (settingsOpen && settingsContainer && !settingsContainer.contains(e.target as Node)) {
@@ -203,22 +241,26 @@
 {#if smoothScrollEnabled}
   <SmoothScroll />
 {/if}
-<ScrollToTop />
 <ProjectModal
   project={selectedProject}
   screenshots={screenshotMap}
   onClose={closeProject}
 />
 
+<a href="#contenu" class="skip-link">Aller au contenu</a>
+
 <div class="min-h-screen bg-bg text-ink flex flex-col items-center py-6 px-4 md:py-10 relative">
 
   <div class="w-full max-w-7xl flex flex-col lg:flex-row gap-6 items-stretch relative">
+
+    <!-- The live region exists before the message, otherwise screen readers miss it -->
+    <div class="sr-only" role="status" aria-live="polite">{showToast ? toastMessage : ""}</div>
 
     <!-- Toast Notification -->
     {#if showToast}
       <div
         class="fixed top-5 right-5 left-5 sm:left-auto card px-4 py-3 flex items-center gap-3 z-9999 animate-fade-in"
-        role="status"
+        aria-hidden="true"
       >
         <span class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 {toastError ? 'bg-red-100 text-red-600' : ''}" style={toastError ? '' : 'background: var(--accent-soft); color: var(--accent);'}>
           {#if toastError}
@@ -235,7 +277,7 @@
     <Sidebar />
 
     <!-- Main Content Area -->
-    <main class="flex-1 flex flex-col gap-6 min-w-0">
+    <main id="contenu" tabindex="-1" class="flex-1 flex flex-col gap-6 min-w-0 outline-none">
 
       <!-- Sticky nav: a floating capsule (after vincelinise.com) with the current tab's
            sub-navigation hanging underneath like a tag (after beta.tomthings.fr). -->
@@ -306,7 +348,7 @@
           {:else if activeTab === "portfolio"}
             <div class="drawer-list" role="group" aria-label="Filtrer par catégorie">
               {#each filters as filter}
-                {@const count = filter.id === "all" ? projects.length : projects.filter(p => p.category === filter.id).length}
+                {@const count = filter.id === "all" ? projects.length : projects.filter(p => p.category === filter.id || p.alsoIn?.includes(filter.id as Project["category"])).length}
                 <button
                   type="button"
                   data-no-blobity
@@ -331,7 +373,12 @@
         {#if activeTab === "about"}
           <PresetView
             onViewPortfolio={() => goToTab("portfolio")}
+            onContact={() => goToTab("contact")}
             onSelectProject={openProject}
+            onSearchSkill={(q) => {
+              projectQuery = q;
+              goToTab("portfolio");
+            }}
           />
         {:else if activeTab === "resume"}
           <!-- Render CV/Timeline -->
@@ -359,7 +406,7 @@
                             {item.date}
                           </span>
                         </div>
-                        <p class="text-[0.95rem] text-ink-muted mt-3 leading-relaxed max-w-prose"><Marked text={item.description} /></p>
+                        <p class="text-[0.95rem] text-ink-muted mt-3 leading-relaxed max-w-prose"><ProjectText text={item.description} /></p>
                         {#if item.url}
                           <a href={item.url} target="_blank" rel="noopener noreferrer" class="chip mt-3">
                             <span>{item.urlLabel || "Lien"}</span>
@@ -402,7 +449,7 @@
                         </h4>
                         {#if competence.description}
                           <p class="text-xs md:text-sm text-ink-muted leading-relaxed max-w-2xl">
-                            {competence.description}
+                            <ProjectText text={competence.description} />
                           </p>
                         {/if}
                       </div>
@@ -439,10 +486,47 @@
           <!-- Render Projects Catalog -->
           <div class="flex flex-col gap-6 animate-fade-in">
             <div class="flex flex-col gap-3">
-              <h3 class="cloud-host text-2xl font-display font-semibold text-ink"><IconCloud icons={["Grid", "Gallery", "Bookmark", "Code"]} />Tous mes <span class="title-mark">projets</span></h3>
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+              <h3 onclick={() => (projectQuery = "")} class="cloud-host text-2xl font-display font-semibold text-ink cursor-pointer"><IconCloud icons={["Grid", "Gallery", "Bookmark", "Code"]} />Tous mes <span class="title-mark">projets</span></h3>
+              <div class="relative flex-1 min-w-64 max-w-md ml-auto">
+                <Search size={16} class="absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" />
+                <input
+                  type="search"
+                  bind:value={projectQuery}
+                  bind:this={searchInput}
+                  onkeydown={(e) => e.key === "Escape" && (projectQuery = "")}
+                  placeholder="Chercher un projet, une techno, un mot…"
+                  aria-label="Rechercher dans mes projets"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="field w-full rounded-full"
+                  style="padding-left: 2.5rem; padding-right: 2.5rem"
+                />
+                {#if searching}
+                  <button
+                    type="button"
+                    onclick={() => (projectQuery = "")}
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-ink-muted hover:text-ink hover:bg-black/10"
+                    aria-label="Effacer la recherche"
+                  >
+                    <X size={16} />
+                  </button>
+                {/if}
+              </div>
+              </div>
+              {#if searching}
+                <p class="text-sm text-ink-muted" aria-live="polite">
+                  {#if searchResult.exact}
+                    {searchResult.items.length} résultat{searchResult.items.length > 1 ? "s" : ""} pour « {projectQuery.trim()} »
+                  {:else}
+                    Rien d'exact pour « {projectQuery.trim()} », voici les projets les plus proches.
+                  {/if}
+                </p>
+              {/if}
             </div>
 
-            {#if filteredProjects.length === 0}
+            {#if shownProjects.length === 0}
               <div class="card p-8 flex flex-col items-center gap-3 text-center">
                 <p class="text-sm text-ink-muted">
                   Rien dans « {filters.find(f => f.id === projectFilter)?.label} » pour l'instant.
@@ -452,24 +536,24 @@
                 </button>
               </div>
             {:else}
-              <ProjectGallery items={filteredProjects} screenshots={screenshotMap} onSelect={openProject} />
+              <ProjectGallery items={shownProjects} screenshots={screenshotMap} onSelect={openProject} />
             {/if}
           </div>
         {:else if activeTab === "contact"}
           <!-- Render Contact Page -->
           <div class="contact-block animate-fade-in">
-            <h3 class="cloud-host contact-title"><IconCloud icons={["Mail", "Phone", "MessageCircle", "MapPin"]} />Une alternance, un projet ?<br /><em>Parlons-en.</em></h3>
+            <h3 class="cloud-host contact-title"><IconCloud icons={["Mail", "Phone", "MessageCircle", "MapPin"]} />Un projet, une idée ?<br /><em>Parlons-en.</em></h3>
 
             <div class="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-12 mt-10 relative">
               <form onsubmit={handleFormSubmit} class="flex flex-col gap-6">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div class="flex flex-col gap-1">
                     <label for="fullname" class="text-sm contact-muted font-medium">Nom complet</label>
-                    <input type="text" id="fullname" bind:value={fullname} required placeholder="Ex : Jeanne Martin" class="field-dark" />
+                    <input type="text" id="fullname" bind:value={fullname} required autocomplete="name" placeholder="Ex : Jeanne Martin" class="field-dark" />
                   </div>
                   <div class="flex flex-col gap-1">
                     <label for="email" class="text-sm contact-muted font-medium">Adresse email</label>
-                    <input type="email" id="email" bind:value={email} required placeholder="jeanne@exemple.fr" class="field-dark" />
+                    <input type="email" id="email" bind:value={email} required autocomplete="email" placeholder="jeanne@exemple.fr" class="field-dark" />
                   </div>
                 </div>
 
@@ -498,9 +582,9 @@
                   <span class="contact-link-icon"><Github size={16} /></span>
                   GitHub
                 </a>
-                <a href={personalInfo.socials.external} target="_blank" rel="noopener noreferrer" class="contact-link text-sm">
-                  <span class="contact-link-icon"><Papicon icon="ExternalLink" size={16} /></span>
-                  me.klaynight.fr
+                <a href={personalInfo.socials.linkedin} target="_blank" rel="noopener noreferrer" class="contact-link text-sm">
+                  <span class="contact-link-icon"><Linkedin size={16} /></span>
+                  LinkedIn
                 </a>
                 <p class="flex items-center gap-3 text-sm contact-muted">
                   <span class="contact-link-icon"><Papicon icon="MapPin" size={16} /></span>
@@ -511,20 +595,68 @@
 
             <span class="contact-wordmark" aria-hidden="true">{personalInfo.nickname}</span>
           </div>
+        {:else if activeTab === "legal"}
+          <div class="legal flex flex-col animate-fade-in max-w-3xl">
+            <h2 class="title-xl">Mentions <span class="title-mark">légales</span></h2>
+
+            <h3>Éditeur du site</h3>
+            <p>
+              {personalInfo.name} (« {personalInfo.nickname} »), personne physique, pour un site personnel à but non commercial.
+              Directeur de la publication : {personalInfo.name}.
+              Contact : <a href="mailto:{personalInfo.email}">{personalInfo.email}</a>.
+            </p>
+
+            <h3>Hébergement</h3>
+            <p>
+              Le site est hébergé par GitHub Pages, un service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.
+              Le nom de domaine est klaynight.fr.
+            </p>
+
+            <h3>Données personnelles</h3>
+            <p>Le site n'utilise ni cookie, ni outil de mesure d'audience, ni publicité.</p>
+            <ul>
+              <li>
+                <strong>Formulaire de contact.</strong> Votre nom, votre adresse e-mail et votre message sont transmis par le service FormSubmit (formsubmit.co) à l'éditeur, par e-mail.
+                Ils ne servent qu'à vous répondre et sont conservés le temps de l'échange.
+              </li>
+              <li>
+                <strong>Préférences d'affichage.</strong> Vos choix sur le curseur et le défilement fluide sont enregistrés dans le stockage local de votre navigateur. Ils ne quittent pas votre appareil.
+              </li>
+              <li>
+                <strong>Polices.</strong> Elles sont chargées depuis les serveurs de Google Fonts, qui reçoivent donc votre adresse IP à l'ouverture de la page.
+              </li>
+            </ul>
+            <p>
+              Conformément au RGPD, vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à
+              <a href="mailto:{personalInfo.email}">{personalInfo.email}</a>. En cas de désaccord, vous pouvez saisir la CNIL (cnil.fr).
+            </p>
+
+            <h3>Propriété intellectuelle</h3>
+            <p>
+              Les textes et les visuels de ce site sont la propriété de leur auteur. Le code source est publié sous licence GNU GPL v3.
+              Les noms, logos et captures des projets et des organisations cités appartiennent à leurs détenteurs respectifs.
+            </p>
+
+            <h3>Liens externes</h3>
+            <p>Le site renvoie vers des sites tiers dont l'éditeur n'est pas responsable du contenu.</p>
+          </div>
         {/if}
       </div>
 
       <!-- Footer details -->
       <footer class="text-xs text-ink-muted text-center py-2 shrink-0 mb-20 md:mb-2">
         © {new Date().getFullYear()} {personalInfo.name}. Conçu avec Svelte 5 & Bun.
+        · <a href="#mentions-legales" class="underline underline-offset-2">Mentions légales</a>
       </footer>
     </main>
 
     <!-- Mobile Docked Bottom Navbar -->
-    <div class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-border flex items-center justify-around py-2 px-2">
+    <nav aria-label="Navigation mobile" class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-border flex items-center justify-around py-2 px-2">
       {#each tabs as tab}
         <button
+          type="button"
           onclick={() => goToTab(tab.id)}
+          aria-current={activeTab === tab.id ? "page" : undefined}
           class="flex flex-col items-center gap-1 py-1.5 rounded-2xl transition-colors flex-1 text-center {activeTab === tab.id ? 'text-ink' : 'text-ink-muted'}"
         >
           <span class="w-9 h-9 rounded-full flex items-center justify-center {activeTab === tab.id ? 'bg-surface-muted' : ''}">
@@ -533,8 +665,10 @@
           <span class="text-[0.65rem] font-medium tracking-tight">{tab.label}</span>
         </button>
       {/each}
-    </div>
+    </nav>
 
   </div>
 
 </div>
+
+<ScrollToTop />

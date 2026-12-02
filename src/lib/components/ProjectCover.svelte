@@ -3,7 +3,7 @@
 
   let { project, image = "" }: { project: Project; image?: string } = $props();
 
-  // Slugs simple-icons verifies un par un. Un tag absent de cette table reste
+  // Slugs simple-icons (fichiers dans assets/images/tech/si). Un tag absent de cette table reste
   // une pilule de texte : mieux vaut pas de logo qu'un carre casse.
   const brandSlugs: Record<string, string> = {
     "Svelte": "svelte",
@@ -29,15 +29,16 @@
     "Figma": "figma"
   };
 
-  const chips = $derived(
-    project.tags.map((tag) => ({ tag, slug: brandSlugs[tag] }))
+  // Logos embarques (assets/images/tech/si), indexes par slug.
+  const logos: Record<string, string> = Object.fromEntries(
+    Object.entries(
+      import.meta.glob<string>("../../../assets/images/tech/si/*.svg", { eager: true, import: "default", query: "?url" })
+    ).map(([path, url]) => [path.split("/").pop()!.replace(".svg", ""), url])
   );
 
-  // Les logos chargent depuis un CDN : si l'un d'eux tombe, la pilule doit
-  // rester lisible plutot que garder un carre vide a sa gauche.
-  function hideBrokenLogo(event: Event) {
-    (event.currentTarget as HTMLImageElement).hidden = true;
-  }
+  const chips = $derived(
+    project.tags.map((tag) => ({ tag, logo: logos[brandSlugs[tag]] }))
+  );
 </script>
 
 {#if image}
@@ -59,14 +60,8 @@
           class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-mono"
           style="background: var(--surface); border-color: var(--border); color: var(--ink);"
         >
-          {#if chip.slug}
-            <img
-              src="https://cdn.simpleicons.org/{chip.slug}"
-              alt=""
-              class="w-3.5 h-3.5 object-contain shrink-0"
-              loading="lazy"
-              onerror={hideBrokenLogo}
-            />
+          {#if chip.logo}
+            <img src={chip.logo} alt="" class="w-3.5 h-3.5 object-contain shrink-0" loading="lazy" />
           {/if}
           {chip.tag}
         </span>

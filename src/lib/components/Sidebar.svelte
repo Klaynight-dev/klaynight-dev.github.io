@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { Github } from "lucide-svelte";
+  import Linkedin from "lucide-svelte/icons/linkedin";
   import Papicon from "./Papicon.svelte";
   import myAvatar from "../../../assets/images/profile/my-avatar.png";
   import myPhoto from "../../../assets/images/profile/photo-elouan.webp";
@@ -112,7 +113,7 @@
   <hr class="border-border" />
 
   <!-- Alternance status -->
-  {#if personalInfo.alternance}
+  {#if personalInfo.alternanceVisible}
     <div class="rounded-2xl p-4 flex gap-3 items-start" style="background: var(--accent-soft);">
       <span class="w-8 h-8 rounded-full bg-white text-accent flex items-center justify-center shrink-0" style="color: var(--accent);">
         <Papicon icon="GraduationHat" size={15} />
@@ -141,16 +142,16 @@
         <Github size={18} />
       </a>
     {/if}
-    {#if personalInfo.socials.external}
+    {#if personalInfo.socials.linkedin}
       <a
-        href={personalInfo.socials.external}
+        href={personalInfo.socials.linkedin}
         target="_blank"
         rel="noopener noreferrer"
         class="pill-icon"
-        title="Liens"
-        aria-label="Autres liens"
+        title="LinkedIn"
+        aria-label="Profil LinkedIn"
       >
-        <Papicon icon="ExternalLink" size={18} />
+        <Linkedin size={18} />
       </a>
     {/if}
   </div>

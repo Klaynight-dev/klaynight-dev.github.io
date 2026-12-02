@@ -12,7 +12,7 @@
   // tabs under WCAG AA. Fine pointers only — Blobity is loaded
   // lazily so touch devices never download it.
   onMount(() => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let blobity: BlobityInstance | null = null;
     let cancelled = false;
