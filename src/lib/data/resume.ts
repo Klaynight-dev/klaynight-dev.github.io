@@ -12,7 +12,7 @@ export interface SkillCategory {
   name: string;
   /** Domaine de couleur (voir domains.ts) — associe la carte à sa teinte dans la palette. */
   domain: import('./domains').Domain;
-  skills: { name: string; icon?: string; type: 'ion' | 'img' | 'lucide' | 'cdn' }[];
+  skills: { name: string; icon?: string; type: 'img' | 'lucide' }[];
 }
 
 export interface KeyCompetence {
@@ -26,7 +26,9 @@ export interface KeyCompetence {
 export interface Project {
   id: string;
   title: string;
-  category: 'Web Development' | 'Web Design' | 'Applications';
+  category: 'Web Development' | 'Web Design' | 'Applications' | 'IA';
+  /** Catégories supplémentaires où le projet apparaît dans les filtres. */
+  alsoIn?: Project['category'][];
   description: string;
   url: string;
   github?: string;
@@ -48,7 +50,9 @@ export interface Project {
   /** Chiffres tires de l'historique git du depot. */
   stats?: { label: string; value: string }[];
   /** Recit de l'etude de cas ; les paragraphes de `body` sont separes par une ligne vide. */
-  sections?: { title: string; body: string; image?: string; imageAlt?: string; caption?: string }[];
+  sections?: { title: string; body: string; image?: string; imageAlt?: string; caption?: string; demo?: boolean | string }[];
+  /** Demo jouable embarquee dans l'etude de cas (iframe) ; `views` ouvre l'interface sur une page donnee. */
+  demo?: { src: string; views: { label: string; path: string }[] };
 }
 
 // ==========================================
@@ -63,19 +67,21 @@ export const personalInfo = {
   email: "elouanpassereau@gmail.com",
   phone: "+33 7 69 36 67 22",
   location: "Bretagne, France",
+  // Passer à true pour réafficher le bandeau d'alternance dans la barre latérale.
+  alternanceVisible: false,
   alternance: {
     title: "Alternance recherchée !",
     description: "Disponible pour un BUT Informatique en alternance dans le développement d'applications web ou mobiles."
   },
   socials: {
     github: "https://github.com/Klaynight-dev",
-    external: "https://me.klaynight.fr"
+    linkedin: "https://www.linkedin.com/in/elouanpass/"
   }
 };
 
 export const biography = [
-  "Je suis un développeur web et d'applications passionné par la création, ==le design== et le développement technique. Depuis mon plus jeune âge, j'ai développé ma curiosité informatique en commençant par des projets visuels, puis j'ai appris le développement web ==en autodidacte== à partir de 2018 (HTML, CSS, JS).",
-  "En 2024, j'ai rejoint l'IUT de Lannion en ==BUT Informatique== pour consolider mes bases théoriques et pratiques dans le développement d'==applications web et mobiles== complexes. J'administre également mon propre nom de domaine ==klaynight.fr== que j'utilise pour déployer et tester mes projets personnels."
+  "Chez ==Labocéa==, j'ai remis en état plus de 60 % du code déprécié de MyData : le site est devenu ==10 à 24 fois plus rapide==. Je suis aussi ==cofondateur de Kotbo==, un bot Discord et son tableau de bord (58 modules), et ==cofondateur et responsable numérique d'Humanitour==.",
+  "Autodidacte depuis 2018 (HTML, CSS, JS), j'ai rejoint le ==BUT Informatique== de l'IUT de Lannion en 2024 pour consolider mes bases et construire des ==applications web et mobiles== complètes. Mon domaine ==klaynight.fr== me sert à déployer et tester mes projets."
 ];
 
 export const services: {
@@ -94,7 +100,7 @@ export const services: {
     domain: "webdev",
     visual: "projects/tafac/tafac-notes.webp",
     visualAlt: "Page Mes notes de Tafac : moyenne générale, UE validées et dernières notes.",
-    projectIds: ["kotbo-fr", "humanitour", "openforms", "tafac"]
+    projectIds: ["kotbo-fr", "kotbo-ui", "humanitour", "openforms", "tafac", "aegisai", "mydata"]
   },
   {
     title: "Design Web",
@@ -102,7 +108,7 @@ export const services: {
     domain: "design",
     visual: "projects/design/papicons-sheet.svg",
     visualAlt: "Planche d'icônes Papicons dessinées sur grille 24 px.",
-    projectIds: ["papicon-design", "sae-cobrec-design", "affiches-design"]
+    projectIds: ["kotbo-fr", "kotbo-ui", "aegisai", "papicon-design", "sae-cobrec-design", "affiches-design"]
   },
   {
     title: "Développement App",
@@ -162,7 +168,7 @@ export const experiences: TimelineItem[] = [
     subtitle: "Labocéa · Stage puis CDD · Ploufragan",
     logo: "companies/labocea.svg",
     date: "Avr. 2026 - Août 2026",
-    description: "Développement de MyData en ingénierie de production : remise en état de ==plus de 60 % du code déprécié==, site ==10 à 24 fois plus rapide== et base de code allégée ==de 4 Mo à 1,3 Mo==. Optimisation de l'application mobile, intégration de nouvelles technologies et mise en place de tests automatisés. Stage ==prolongé en CDD== à l'issue de la mission."
+    description: "Développement de MyData en ingénierie de production : remise en état de ==plus de 60 % du code déprécié==, site ==10 à 24 fois plus rapide== et base de code allégée ==de 4 Mo à 1,3 Mo==. ==Refonte complète adaptative au mobile==, création d'un ==composant de tableau sur mesure== (groupement, recherche, filtrage, clic droit), optimisation de l'application mobile, intégration de nouvelles technologies et mise en place de tests automatisés. Stage ==prolongé en CDD== à l'issue de la mission."
   },
   {
     title: "Livreur",
@@ -219,43 +225,44 @@ export const skillCategories: SkillCategory[] = [
     name: "Frameworks & Langages Web",
     domain: "webdev",
     skills: [
-      { name: "Svelte / SvelteKit", icon: "svelte", type: "cdn" },
-      { name: "TypeScript", icon: "typescript", type: "cdn" },
-      { name: "Angular", icon: "angular", type: "cdn" },
-      { name: "Next.js", icon: "nextdotjs", type: "cdn" },
-      { name: "HTML5", icon: "html5", type: "cdn" },
-      { name: "CSS3", icon: "css", type: "cdn" },
-      { name: "JavaScript", icon: "javascript", type: "cdn" },
-      { name: "TailwindCSS", icon: "tailwindcss", type: "cdn" },
-      { name: "Bootstrap", icon: "bootstrap", type: "cdn" }
+      { name: "Svelte / SvelteKit", icon: "tech/si/svelte.svg", type: "img" },
+      { name: "TypeScript", icon: "tech/si/typescript.svg", type: "img" },
+      { name: "Angular", icon: "tech/si/angular.svg", type: "img" },
+      { name: "Next.js", icon: "tech/si/nextdotjs.svg", type: "img" },
+      { name: "HTML5", icon: "tech/si/html5.svg", type: "img" },
+      { name: "CSS3", icon: "tech/si/css.svg", type: "img" },
+      { name: "JavaScript", icon: "tech/si/javascript.svg", type: "img" },
+      { name: "TailwindCSS", icon: "tech/si/tailwindcss.svg", type: "img" },
+      { name: "Bootstrap", icon: "tech/si/bootstrap.svg", type: "img" }
     ]
   },
   {
     name: "Backend & Bases de Données",
     domain: "backend",
     skills: [
-      { name: "Bun", icon: "bun", type: "cdn" },
-      { name: "Prisma ORM", icon: "prisma", type: "cdn" },
-      { name: "Drizzle ORM", icon: "drizzle", type: "cdn" },
-      { name: "Node.js", icon: "nodedotjs", type: "cdn" },
-      { name: "PostgreSQL", icon: "postgresql", type: "cdn" },
-      { name: "MySQL", icon: "mysql", type: "cdn" },
+      { name: "Bun", icon: "tech/si/bun.svg", type: "img" },
+      { name: "Prisma ORM", icon: "tech/si/prisma.svg", type: "img" },
+      { name: "Drizzle ORM", icon: "tech/si/drizzle.svg", type: "img" },
+      { name: "Node.js", icon: "tech/si/nodedotjs.svg", type: "img" },
+      { name: "PostgreSQL", icon: "tech/si/postgresql.svg", type: "img" },
+      { name: "MySQL", icon: "tech/si/mysql.svg", type: "img" },
       { name: "SQL", icon: "tech/sql.png", type: "img" },
-      { name: "PHP", icon: "php", type: "cdn" },
-      { name: "PHPMyAdmin", icon: "phpmyadmin", type: "cdn" }
+      { name: "PHP", icon: "tech/si/php.svg", type: "img" },
+      { name: "PHPMyAdmin", icon: "tech/si/phpmyadmin.svg", type: "img" }
     ]
   },
   {
     name: "Cloud, DevOps & Réseaux",
     domain: "cloud",
     skills: [
-      { name: "Cloudflare", icon: "cloudflare", type: "cdn" },
-      { name: "Docker", icon: "docker", type: "cdn" },
-      { name: "GitHub Actions", icon: "githubactions", type: "cdn" },
+      { name: "Cloudflare", icon: "tech/si/cloudflare.svg", type: "img" },
+      { name: "Docker", icon: "tech/si/docker.svg", type: "img" },
+      { name: "Dokploy", icon: "rocket", type: "lucide" },
+      { name: "GitHub Actions", icon: "tech/si/githubactions.svg", type: "img" },
       { name: "Gestion DNS", icon: "globe", type: "lucide" },
-      { name: "GitHub", icon: "github", type: "cdn" },
+      { name: "GitHub", icon: "tech/si/github.svg", type: "img" },
       { name: "Réseau / Infrastructure", icon: "server", type: "lucide" },
-      { name: "Cisco Packet Tracer", icon: "cisco", type: "cdn" }
+      { name: "Cisco Packet Tracer", icon: "tech/si/cisco.svg", type: "img" }
     ]
   },
   {
@@ -272,13 +279,13 @@ export const skillCategories: SkillCategory[] = [
     name: "Design & Outils",
     domain: "design",
     skills: [
-      { name: "Figma", icon: "figma", type: "cdn" },
-      { name: "Canva", icon: "https://cdn.jsdelivr.net/npm/simple-icons@14.0.0/icons/canva.svg", type: "cdn" },
+      { name: "Figma", icon: "tech/si/figma.svg", type: "img" },
+      { name: "Canva", icon: "tech/si/canva.svg", type: "img" },
       { name: "GlooMaps", icon: "map-pin", type: "lucide" },
-      { name: "Suite Microsoft Office", icon: "https://cdn.jsdelivr.net/npm/simple-icons@11.0.0/icons/microsoft.svg", type: "cdn" },
+      { name: "Suite Microsoft Office", icon: "tech/si/microsoft.svg", type: "img" },
       { name: "Scene Builder", icon: "layout", type: "lucide" },
       { name: "Visual Paradigm", icon: "layers", type: "lucide" },
-      { name: "Git", icon: "git", type: "cdn" }
+      { name: "Git", icon: "tech/si/git.svg", type: "img" }
     ]
   }
 ];
@@ -351,7 +358,7 @@ export const projects: Project[] = [
     github: "https://github.com/Klaynight-dev/Humanitour_Landing",
     image: "projects/humanitour/humanitour-accueil.webp",
     imageAlt: "Page d'accueil d'Humanitour : titre « Et si on était enfin écoutés ? », chiffres du tour et photo du vélo chargé devant un pré.",
-    tags: ["SvelteKit", "Svelte 5", "Prisma", "PostgreSQL", "ECharts", "Bun", "Docker"],
+    tags: ["SvelteKit", "Svelte 5", "Prisma", "PostgreSQL", "ECharts", "Bun", "Docker", "Dokploy", "Polarsteps", "HelloAsso"],
     featured: true,
     tile: "wide",
     role: "Cofondateur, responsable numérique",
@@ -379,7 +386,36 @@ export const projects: Project[] = [
       },
       {
         title: "Le back-office",
-        body: "Les questionnaires sont collectés par OpenForms, l'outil de formulaires que j'ai écrit pour l'association, puis synchronisés dans la plateforme. Le back-office gère l'import en trois étapes, l'édition des questions, la consultation des réponses, le moteur de redressement (raking réécrit sur des tableaux typés, avec diagnostics de Kish), la newsletter avec double confirmation par mail et l'export des graphiques en affiche PNG."
+        body: "Les questionnaires sont collectés par OpenForms, l'outil de formulaires que j'ai écrit pour l'association, puis synchronisés dans la plateforme. Le back-office gère l'import en trois étapes, l'édition des questions, la consultation des réponses, le moteur de redressement (raking réécrit sur des tableaux typés, avec diagnostics de Kish), la newsletter avec double confirmation par mail et l'export des graphiques en affiche PNG.",
+        image: "projects/humanitour/humanitour-backoffice.webp",
+        imageAlt: "Tableau de bord du back-office Humanitour : menu latéral par domaine (site, courrier, enquêtes, association, système), compteurs de sondages, réponses, médiathèque et abonnés, liste des tâches à faire et journal des dernières actions.",
+        caption: "Le tableau de bord : compteurs, tâches en attente et journal des dernières actions."
+      },
+      {
+        title: "Au contact de ceux qui l'utilisent",
+        body: "Le back-office est utilisé tous les jours par les membres de l'association qui gèrent le site, les sondages et la newsletter. Je fais des allers-retours réguliers avec eux : ils remontent ce qui les gêne ou ce qui manque, j'ajoute la fonctionnalité ou je corrige le bug, puis je leur redemande si cela leur convient.\n\nC'est ce qui a façonné le tableau de bord, avec en tête ce qui reste à faire (brouillons en souffrance, publications en retard, synchronisations tombées) et le journal des dernières actions pour savoir qui a touché à quoi."
+      },
+      {
+        title: "HelloAsso : financer le tour",
+        body: "Le site est relié à HelloAsso, la plateforme que l'association utilise pour les dons et les adhésions. Sur la page Participer, le formulaire de la collecte est intégré directement : le visiteur voit l'avancement de la cagnotte, le nombre de participants et le temps restant, et paie sans quitter humanitour.fr, avec un paiement sécurisé par HelloAsso.",
+        image: "projects/humanitour/humanitour-helloasso.webp",
+        imageAlt: "Page Participer d'Humanitour : titre « Pour la démocratie ! », puis formulaire HelloAsso intégré avec jauge de progression, montant collecté sur 10 000 euros, nombre de participants et jours restants.",
+        caption: "La page Participer, avec la collecte HelloAsso intégrée."
+      },
+      {
+        title: "Polarsteps : le carnet de route",
+        body: "Le tour est raconté étape par étape sur Polarsteps, et le site y renvoie depuis une carte dédiée. Polarsteps n'autorise pas l'affichage intégré dans une autre page : plutôt que de contourner la limite, la carte présente le carnet et l'ouvre directement sur leur site.",
+        image: "projects/humanitour/humanitour-polarsteps.webp",
+        imageAlt: "Section « Le carnet de route, étape par étape » : carte « Le tour de France étape par étape sur Polarsteps » avec un bouton Ouvrir le carnet sur Polarsteps.",
+        caption: "La carte qui renvoie vers le carnet de route sur Polarsteps."
+      },
+      {
+        title: "Le mail sur humanitour.fr",
+        body: "Le domaine humanitour.fr porte deux usages du mail à la fois : la newsletter du site, avec ses enregistrements MX et DNS, et un Google Workspace qui permet à l'équipe d'écrire depuis Gmail avec une adresse en humanitour.fr.\n\nFaire cohabiter les deux demande de configurer le DNS avec soin, pour que la newsletter parte et que les mails de l'équipe arrivent, sans que l'un casse l'autre."
+      },
+      {
+        title: "L'infrastructure avec Dokploy",
+        body: "Je gère l'hébergement d'Humanitour avec Dokploy : mise en place des serveurs, conteneurs Docker, routage des différents services, DNS des domaines et configuration de tous les éléments qui font tenir l'infrastructure de bout en bout.\n\nLe site, OpenForms et leurs bases de données tournent ainsi sur la même plateforme, que je déploie et que je surveille moi-même."
       }
     ]
   },
@@ -486,6 +522,48 @@ export const projects: Project[] = [
         image: "projects/openforms/openforms-tableur.webp",
         imageAlt: "Tableur des réponses d'OpenForms : une colonne par question avec un filtre en en-tête, une ligne par répondant.",
         caption: "Les réponses en tableur, filtrables colonne par colonne (données de démonstration)."
+      },
+      {
+        title: "Infrastructure et DNS",
+        body: "J'ai aussi géré l'infrastructure d'OpenForms : déploiement en conteneurs Docker sur Dokploy et routage des services.\n\nCôté DNS, j'ai configuré klaynight.fr et humanitour.fr pour qu'ils pointent tous deux vers le même outil."
+      }
+    ]
+  },
+  {
+    id: "mydata",
+    title: "MyData · Labocéa",
+    category: "Web Development",
+    description: "Application métier de Labocéa, sur laquelle j'ai travaillé pendant mon stage puis mon CDD : refonte complète pour la rendre adaptative au mobile, et création d'un composant de tableau entièrement sur mesure (groupement, recherche, filtrage, clic droit). Application interne : pas de capture publique.",
+    url: "https://www.labocea.fr",
+    image: "",
+    tags: ["Responsive", "Mobile", "Composant de tableau", "Tests automatisés", "Stage"],
+    role: "Ingénieur Full Stack (stage puis CDD)",
+    period: "Avril 2026 – août 2026",
+    stats: [
+      { label: "code déprécié remis en état", value: "60 %+" },
+      { label: "site plus rapide", value: "10 à 24×" },
+      { label: "base de code", value: "4 Mo → 1,3 Mo" }
+    ],
+    sections: [
+      {
+        title: "Le contexte",
+        body: "MyData est l'application sur laquelle j'ai travaillé chez Labocéa, à Ploufragan, en ingénierie de production. La mission portait sur son état général : du code déprécié à remettre en état, des performances à regagner et une interface qui ne s'adaptait pas aux écrans de téléphone.\n\nElle est interne : je n'ai pas de capture à montrer, mais la liste de ce que j'y ai fait est précise."
+      },
+      {
+        title: "Une refonte adaptative au mobile",
+        body: "J'ai repris l'interface de bout en bout pour qu'elle s'adapte aux petits écrans, et plus seulement au poste de bureau. J'ai travaillé de près avec le chef de projet sur le design et les parcours utilisateurs, pour que la version mobile corresponde à l'usage réel des personnes qui s'en servent."
+      },
+      {
+        title: "Un composant de tableau sur mesure",
+        body: "J'ai créé un composant de tableau entièrement personnalisé, réutilisable dans l'application : groupement de lignes, recherche, filtrage, menu au clic droit, et d'autres fonctionnalités de ce genre.\n\nPlutôt que d'empiler des bibliothèques, un seul composant maîtrisé permet d'avoir le même comportement de tableau partout dans MyData."
+      },
+      {
+        title: "Dette technique et performances",
+        body: "J'ai remis en état plus de 60 % du code déprécié : le site est devenu 10 à 24 fois plus rapide et la base de code est passée de 4 Mo à 1,3 Mo. J'ai aussi optimisé l'application mobile, intégré de nouvelles technologies et mis en place des tests automatisés.\n\nÀ l'issue du stage, ma mission a été prolongée en CDD."
+      },
+      {
+        title: "Ce qu'en disent les équipes",
+        body: "Cédric Riou, ingénieur en développement, écrit que j'apporte « de la fraîcheur dans nos pratiques et de l'efficacité ». Fabien Raulic, chef de projet MyData, souligne mon implication sur les aspects design et parcours utilisateurs. Leurs recommandations figurent dans la section Recommandations."
       }
     ]
   },
@@ -499,7 +577,39 @@ export const projects: Project[] = [
     imageAlt: "Accueil d'Aellyel : jeu coup de cœur à gauche, nuage d'humeurs en étiquettes colorées à droite.",
     period: "Juin – juillet 2026",
     stats: [{ label: "commits", value: "22" }],
-    tags: ["SvelteKit", "ElysiaJS", "Prisma", "PostgreSQL", "Redis", "Bun"]
+    tags: ["SvelteKit", "ElysiaJS", "Prisma", "PostgreSQL", "Redis", "Bun"],
+    role: "Conception et développement",
+    sections: [
+      {
+        title: "Un mur de post-it pour les jeux indés",
+        body: "Aellyel est le hub de Aellyel, passionnée de jeux vidéo indépendants, qui voulait un endroit où épingler ses coups de cœur plutôt qu'une liste de plus. L'interface reprend l'image d'un mur de liège : chaque jeu est une carte scotchée, légèrement penchée, et la navigation prend la forme de post-it colorés.\n\nL'accueil met un jeu en avant (le « coup de cœur ») à côté d'un nuage d'humeurs, avec un thème clair, un thème sombre et un mode à contraste élevé.",
+        image: "projects/aellyel/aellyel-accueil.webp",
+        imageAlt: "Accueil d'Aellyel : jeu coup de cœur à gauche, nuage d'humeurs en étiquettes colorées à droite.",
+        caption: "L'accueil : un jeu mis en avant et le choix d'une humeur."
+      },
+      {
+        title: "Ranger par humeur, pas par genre",
+        body: "Les jeux ne sont pas classés par genre mais par ce qu'on a envie de ressentir : bulle cozy, histoire touchante, exploration calme, pixel nostalgie, solo contemplatif. Un clic sur une humeur ouvre les jeux qui lui correspondent, et un tirage au sort propose un jeu au hasard quand on ne sait pas quoi choisir.\n\nLe catalogue compte 22 jeux au 2 décembre 2026, avec recherche par titre, genre ou humeur, tri par récence et filtre par note moyenne.",
+        image: "projects/aellyel/aellyel-catalogue.webp",
+        imageAlt: "Page « Tous les jeux » d'Aellyel : barre de recherche, tri par récence, filtre par note et première rangée de jeux (Undertale, What Remains of Edith Finch, Letters to Arralla, Alba).",
+        caption: "Le catalogue, avec recherche, tri et filtre par note."
+      },
+      {
+        title: "Une communauté modérée",
+        body: "Les visiteurs avec un compte notent et commentent les jeux, gardent des favoris et une liste de souhaits, et peuvent suggérer un jeu absent du hub. Les suggestions arrivent dans une file que l'équipe valide depuis le back-office.\n\nLe 8 juillet 2026, j'ai ajouté les rôles Helper et Modérateur pour que Aellyel puisse déléguer, avec une interface et des gardes d'accès distincts pour le staff, ainsi que la protection CORS et un sitemap.",
+        image: "projects/aellyel/aellyel-suggestion.webp",
+        imageAlt: "Page « Suggérer un jeu » d'Aellyel : message « Connexion requise » avec les boutons Se connecter et Créer un compte.",
+        caption: "La suggestion de jeu est réservée aux comptes."
+      },
+      {
+        title: "Sous le capot",
+        body: "Le front est en SvelteKit, l'API en ElysiaJS avec Prisma sur PostgreSQL, et Redis sert de cache. Les deux services sont empaquetés dans des Dockerfile séparés.\n\nEn production, une panne m'a appris à rendre le client Redis « fail-fast » et à poser des délais sur les appels du front : mieux vaut une page qui répond avec une erreur claire qu'un site figé."
+      },
+      {
+        title: "Infrastructure",
+        body: "Je m'occupe aussi de l'infrastructure d'Aellyel : déploiement des conteneurs Docker, routage et configuration du DNS."
+      }
+    ]
   },
   {
     id: "plinkk-fr",
@@ -551,6 +661,93 @@ export const projects: Project[] = [
         image: "projects/plinkk/plinkk-mobile-live.webp",
         imageAlt: "Page de profil Plinkk finalisée affichée sur mobile avec avatar circulaire, badges et boutons d'action.",
         caption: "Le résultat final : profil utilisateur optimisé et réactif."
+      },
+      {
+        title: "Infrastructure",
+        body: "J'ai géré l'infrastructure de Plinkk.fr : serveurs, conteneurs Docker, DNS et routage, avec une base PostgreSQL, Redis et un stockage S3 à faire tenir ensemble."
+      }
+    ]
+  },
+  {
+    id: "aegisai",
+    title: "AegisAI",
+    category: "IA",
+    alsoIn: ["Web Development", "Web Design"],
+    description: "API d'analyse de messages pour bots Discord et applications web, passée chez Kotbo : toxicité, émotion et sujets de conversation par trois modèles de NLP, réentraînés sur des données Discord (97,8 % de précision sur la toxicité). J'ai réécrit l'API en Rust, bâti l'infrastructure des modèles, l'espace développeur, l'outil de triage et la documentation, dessiné le logo et refait le site avec kotbo-ui.",
+    url: "https://aegisai.kotbo.fr",
+    github: "https://github.com/Kotbo-Bot/aegisai-api",
+    image: "projects/aegisai/aegisai-espace-stats.webp",
+    imageAlt: "Espace développeur d'AegisAI : vue d'ensemble avec appels API, messages enregistrés, précision de l'IA à 97,8 % et courbe de requêtes sur 30 jours (données de démonstration).",
+    tags: ["Rust", "Axum", "ONNX Runtime", "SQLite", "NLP", "Svelte 5", "Bun"],
+    demo: {
+      src: "demo/aegisai/index.html",
+      views: [
+        { label: "Mon espace", path: "/dashboard" },
+        { label: "Clés API", path: "/dashboard?tab=keys" },
+        { label: "Organisations", path: "/dashboard?tab=orgs" },
+        { label: "Triage", path: "/admin" },
+        { label: "Demandes et trieurs", path: "/admin/bots" },
+        { label: "Accueil et démo IA", path: "/" }
+      ]
+    },
+    featured: true,
+    role: "Réécriture de l'API en Rust, infrastructure des modèles, espace développeur, triage, documentation, site, logo",
+    period: "Octobre – décembre 2026",
+    stats: [
+      { label: "précision sur la toxicité", value: "97,8 %" },
+      { label: "messages analysés", value: "72 865" },
+      { label: "commits", value: "86 / 131" },
+      { label: "lignes de Rust", value: "8 800" }
+    ],
+    sections: [
+      {
+        title: "Un projet repris par Kotbo",
+        body: "AegisAI est né comme l'API de Marvideo, qui l'a écrite en Python pour noter la toxicité des messages d'un bot Discord. Kotbo l'a ensuite reprise pour l'intégrer à son module de modération, et je m'en suis occupé dans ce cadre.\n\nLe dépôt compte 131 commits, dont 86 de moi : Marvideo reste l'auteur de l'idée et d'une partie du code, que j'ai prolongé plutôt que remplacé.",
+      },
+      {
+        title: "Trois modèles de NLP",
+        body: "L'API repose sur trois détections : la toxicité, l'émotion et les sujets de conversation. Elles ne se nourrissent pas de la même matière.\n\nLa toxicité et l'émotion se jugent sur un seul message : l'API répond tout de suite. Les sujets n'ont de sens que sur un ensemble de messages : l'analyse se déclenche quand le lot atteint 1 500 caractères, ou 5 minutes, ou 15 messages, selon ce qui arrive en premier. Le bot Kotbo n'a pas à y penser, il envoie ses messages au fil de l'eau."
+      },
+      {
+        title: "Réécrite en Rust, inférences optimisées",
+        body: "J'ai recodé l'API en Rust (Axum, ONNX Runtime, SQLite) pour qu'elle tienne la charge d'un bot qui note chaque message d'un serveur. Les modèles tournent en ONNX avec un pool de sessions, un cache LRU sur les textes déjà vus et une quantification int8 optionnelle ; le graphe optimisé est gardé entre deux démarrages."
+      },
+      {
+        title: "Réentraînés sur Discord : 97,8 % de précision",
+        body: "Le rachat par Kotbo a changé la qualité des modèles. Avec les messages réels du bot, nous avons pu les réentraîner sur des données propres à Discord, et la précision sur la toxicité atteint 97,8 %, mesurée sur 71 680 messages vérifiés (chiffres du 2 décembre 2026, lus sur l'API publique).\n\nUn entraînement est lancé chaque vendredi sur les messages triés dans la semaine, et nous ne faisons qu'augmenter la précision : chaque cycle ajoute des corrections humaines au jeu de données.",
+      },
+      {
+        title: "Un espace développeur complet",
+        body: "Chaque développeur dispose de son propre espace sur le tableau de bord. Il y demande ses clés d'API, crée sa propre organisation pour les regrouper et y invite son équipe avec des rôles (propriétaire, manager, lecteur), puis suit ses appels, la répartition sain et toxique et la précision de ses clés.\n\nLes clés sont révélées une seule fois, avec rotation et révocation instantanées, et un message privé Discord prévient quand une demande est validée.",
+      },
+      {
+        title: "Organisations et équipes",
+        body: "Une organisation rassemble les clés d'une équipe ou d'un projet : les membres s'ajoutent par identifiant Discord, accèdent aux clés de l'organisation, et chacun garde le rôle qui correspond à son travail.",
+      },
+      {
+        title: "Un outil de triage poussé",
+        body: "C'est ici que la précision se gagne. Les messages enregistrés arrivent dans une file de relecture humaine, en temps réel : on classe chacun en sain ou à signaler, au clavier, avec annulation, tri par score, messages incertains ou plus courts d'abord, et filtre par langue. Chaque verdict rejoint le jeu de données du prochain entraînement.",
+      },
+      {
+        title: "Gérer l'équipe de trieurs",
+        body: "Côté administration, on valide ou refuse les demandes de clés en fixant la limite de requêtes, puis on gère l'équipe de trieurs : qui a accès, qui peut gérer les bots ou les administrateurs, et combien de messages chacun a déjà filtrés.",
+      },
+      {
+        title: "Essayez l'interface",
+        body: "Voici la vraie interface, branchée sur de fausses données : parcourez l'espace développeur, demandez une clé, révélez-la, classez des messages dans le triage ou validez une demande côté administration. Rien n'est envoyé nulle part.",
+        demo: true
+      },
+      {
+        title: "Documentation et prompt d'intégration",
+        body: "La documentation de l'API couvre l'obtention d'une clé, l'authentification, les routes, les limites de débit, les codes d'erreur et des exemples d'intégration.\n\nElle propose aussi un prompt d'intégration prêt à l'emploi : on copie sa clé, on la colle avec ce prompt dans son assistant de code, et l'IA branche AegisAI dans le projet toute seule.",
+      },
+      {
+        title: "Le site, avec kotbo-ui",
+        body: "Le site et le portail sont en Svelte 5 et réutilisent kotbo-ui, le paquet d'interface de Kotbo : coque de dashboard, cartes de graphiques et composants communs, avec la touche propre à AegisAI (rayons plus grands, palette bleu et ardoise) obtenue par de simples variables CSS.\n\nC'est aussi moi qui ai dessiné le logo, un bouclier à la lettre A."
+      },
+      {
+        title: "Infrastructure",
+        body: "J'ai géré l'infrastructure d'AegisAI : déploiement en conteneurs Docker, DNS et routage du site, de l'API et de l'espace développeur."
       }
     ]
   },
@@ -558,6 +755,7 @@ export const projects: Project[] = [
     id: "kotbo-fr",
     title: "kotbo.fr",
     category: "Web Development",
+    alsoIn: ["Web Design"],
     description: "Site et tableau de bord de Kotbo, un bot de gestion de communauté Discord : configuration des modules, modération, économie et statistiques de serveur depuis le navigateur.",
     url: "https://kotbo.fr",
     github: "https://github.com/Kotbo-Bot",
@@ -567,6 +765,8 @@ export const projects: Project[] = [
     featured: true,
     period: "Depuis mars 2026",
     stats: [
+      { label: "serveurs", value: "200+" },
+      { label: "utilisateurs", value: "30 000+" },
       { label: "commits sur le bot", value: "1 793 / 3 530" },
       { label: "modules", value: "58" }
     ],
@@ -597,6 +797,10 @@ export const projects: Project[] = [
         caption: "Après : le même accueil, recentré sur ce qui est à traiter."
       },
       {
+        title: "Accueil et statistiques, repensés",
+        body: "Le chantier continue : j'ai commencé à reprendre certains écrans, à commencer par l'accueil et les statistiques, pour les rendre bien plus ergonomiques et agréables à utiliser. L'idée reste la même : qu'on trouve l'information ou l'action voulue sans chercher."
+      },
+      {
         title: "Raconter le problème",
         body: "La landing ne liste pas des fonctionnalités : elle met en scène la nuit d'un fondateur de serveur sans Kotbo, notifications et messages de modérateurs à l'appui, puis bascule sur la même scène avec le bot.",
         image: "projects/kotbo/kotbo-staff.webp",
@@ -604,11 +808,91 @@ export const projects: Project[] = [
         caption: "Le comparatif « Sans Kotbo / Avec Kotbo »."
       },
       {
+        title: "Une nouvelle landing",
+        body: "La landing a été entièrement refaite et n'a plus rien à voir avec celle de juin : une page bien plus ergonomique, plus expressive et plus jolie, pensée pour qu'on comprenne vite ce que fait Kotbo."
+      },
+      {
         title: "Le passage en freemium",
         body: "Depuis le 1er novembre 2026, la modération et les essentiels sont ouverts sans abonnement : sanctions et AutoMod, anti-raid, logs, accueil, niveaux, tickets, giveaways, analytics et notifications YouTube et Twitch. L'offre complète garde la gestion du staff, l'IA de modération AegisAI, le site de communauté et le serveur MCP.\n\nL'objectif est d'attirer beaucoup plus de serveurs : un bot gratuit s'installe sans hésiter, et le staff se gère ensuite là où la communauté vit déjà.",
         image: "projects/kotbo/kotbo-freemium.webp",
         imageAlt: "Comparatif des offres Kotbo : neuf modules gratuits cochés à gauche, sept modules de l'offre complète dans un encart sombre à droite.",
         caption: "Novembre 2026 : neuf modules gratuits, sept réservés à l'offre complète."
+      }
+    ]
+  },
+  {
+    id: "kotbo-ui",
+    title: "Kotbo UI",
+    category: "Web Development",
+    alsoIn: ["Web Design"],
+    description: "Le paquet Svelte 5 qui unifie l'interface des services Kotbo : composants, graphiques Analytics v3 (inspirés des analytics de Discord, Cloudflare et Google Analytics) et jetons de style, extraits du dashboard pour n'avoir qu'un seul code à maintenir. Kotbo et AegisAI l'utilisent déjà.",
+    url: "https://www.npmjs.com/package/@kotbo/ui",
+    github: "https://github.com/Kotbo-Bot/kotbo-ui",
+    image: "projects/kotbo-ui/kotbo-ui-chart-card.webp",
+    imageAlt: "Carte de graphique Analytics v3 de Kotbo UI : trois indicateurs (messages analysés, précision IA, taux de toxicité), sélecteurs de période, courbe sur 14 jours avec période précédente en pointillés.",
+    tags: ["Svelte 5", "TypeScript", "CSS", "Accessibilité", "Bun"],
+    demo: {
+      src: "demo/kotbo-ui/index.html",
+      views: []
+    },
+    featured: true,
+    tile: "wide",
+    role: "Extraction du paquet, composants, graphiques",
+    period: "Novembre 2026",
+    stats: [
+      { label: "composants", value: "47" },
+      { label: "commits", value: "23 / 27" },
+      { label: "services qui l'utilisent", value: "2" },
+      { label: "dépendance à Tailwind", value: "0" }
+    ],
+    sections: [
+      {
+        title: "Un seul code pour tous les services",
+        body: "Kotbo a plusieurs interfaces : le dashboard du bot, le site, et AegisAI depuis son rachat. Chacune recopiait les mêmes boutons, modales et graphiques, et un correctif devait être refait trois fois.\n\nKotbo UI est né de ce constat, en novembre 2026 : les composants du dashboard ont été extraits dans un paquet Svelte 5 publié sous @kotbo/ui. Un composant se corrige désormais une fois, et tous les services en profitent à la prochaine mise à jour.",
+      },
+      {
+        title: "Boutons et pastilles",
+        body: "On commence par les briques les plus petites. Les boutons ont plusieurs variantes (principale, secondaire, discrète, danger), un état de chargement et un état désactivé qui explique pourquoi il l'est. Les pastilles de filtre affichent leur compteur, et les encarts d'information se déclinent en info et en avertissement.\n\nTout ce qui est ci-dessous est le vrai paquet : cliquez, ouvrez le menu d'actions, changez de filtre, et basculez le thème clair ou sombre pour voir les jetons de couleur suivre.",
+        demo: "boutons"
+      },
+      {
+        title: "Listes et libellés",
+        body: "Pour afficher des éléments labellisés, comme des membres d'une équipe, il y a les tuiles de chiffres (valeur et libellé, avec une teinte selon le sens) et les listes : chaque ligne porte une icône, un titre et une description, et toute la ligne est cliquable. Un contrôle segmenté se glisse dans une ligne quand elle porte un réglage plutôt qu'un lien.",
+        demo: "listes"
+      },
+      {
+        title: "Paramètres",
+        body: "Les écrans de réglages reposent sur trois composants emboîtés : un groupe avec son titre, des lignes avec libellé et description, et une bascule à droite. Le libellé est relié à la bascule : cliquer sur le texte la déclenche, et un lecteur d'écran l'annonce comme un interrupteur.",
+        demo: "parametres"
+      },
+      {
+        title: "Analytics v3 : le graphique principal",
+        body: "Analytics v3 s'inspire des analytics de Discord, de Cloudflare et de Google Analytics : de l'un à l'autre, j'ai gardé ce qui se lit d'un coup d'œil (indicateurs en tête, période réglable, comparaison à la période d'avant).\n\nChoisissez un indicateur, changez la période, retirez la comparaison, ou passez de la courbe au tableau : les graphiques sont dessinés en Canvas, et chacun a son alternative en tableau pour les lecteurs d'écran.",
+        demo: "analytics"
+      },
+      {
+        title: "Analytics v3 : les formats compacts",
+        body: "Autour du graphique principal, des composants plus petits servent à tout le reste : indicateurs avec variation, barres de répartition, classements, mini-courbes, tableau de rétention et squelette de chargement. Ils partagent la même palette de huit séries, pour que deux écrans différents racontent les mêmes couleurs.",
+        demo: "analytics-compact"
+      },
+      {
+        title: "Champs et sélecteurs",
+        body: "Champs de texte, liste déroulante, sélecteur avec recherche, sélection multiple, couleur, fourchette de montants et zone de texte, tous avec libellé, aide et état de validation intégrés.",
+        demo: "champs"
+      },
+      {
+        title: "Fenêtres, tiroirs et notifications",
+        body: "La modale piège le focus et se ferme à Échap, la confirmation de suppression liste ses conséquences, et la fiche détaillée s'ouvre en tiroir avec ses onglets. Les notifications s'empilent d'elles-mêmes : l'application qui les utilise n'a rien à gérer.",
+        demo: "overlays"
+      },
+      {
+        title: "Un agenda",
+        body: "Le calendrier est un agenda de semaine : une colonne par jour, des événements placés à l'heure, un repère de l'heure courante, une navigation par flèches et au clavier. Sa logique de grille est isolée dans une fonction pure, testée sans navigateur.",
+        demo: "calendrier"
+      },
+      {
+        title: "Autant de styles que de services",
+        body: "La bibliothèque n'a aucune dépendance à Tailwind : tout passe par des variables CSS. Kotbo garde son style dense, et AegisAI applique sa surcouche (rayons plus grands, palette bleu et ardoise) en redéfinissant quelques variables, sans copier un seul composant.\n\nLe texte est en français par défaut et se surcharge à chaud, et la logique sans interface (calendrier, formats, séries temporelles) est testée avec bun test."
       }
     ]
   },
@@ -626,6 +910,37 @@ export const projects: Project[] = [
     stats: [
       { label: "commits", value: "15" },
       { label: "plus rapide que le DOM", value: "×46" }
+    ],
+    role: "Conception et développement",
+    sections: [
+      {
+        title: "Sortir du DOM",
+        body: "Dans un navigateur, chaque élément passe par HTML, CSSOM, layout, paint puis composite. Avec 10 000 éléments, le calcul de mise en page seul prend plusieurs dizaines de millisecondes par image et le rendu s'effondre.\n\nSynapseJS part de l'idée inverse : l'arbre des éléments vit en mémoire, sans DOM, et le rendu part directement sur le GPU via WebGPU. Les composants déclarent des nœuds, le moteur s'occupe du reste.",
+        image: "projects/synapsejs/synapsejs-parcours.webp",
+        imageAlt: "Section « Le parcours d'un pixel » du site de SynapseJS : quatre post-it, le problème du DOM, le scene graph en RAM, le buffer GPU, puis un seul draw call.",
+        caption: "Le parcours d'un pixel, du DOM au draw call unique."
+      },
+      {
+        title: "Un draw call pour des milliers d'éléments",
+        body: "Le scene graph est sérialisé dans un buffer GPU (24 flottants par nœud) envoyé d'un seul writeBuffer. Tout est ensuite dessiné en un seul draw call instancié, que le nombre d'éléments soit de dix ou de dix mille.\n\nDes adaptateurs relient le moteur à React, Svelte, Angular et au JavaScript sans framework, pour qu'on garde ses habitudes de composition.",
+        image: "projects/synapsejs/synapsejs-accueil.webp",
+        imageAlt: "Site de SynapseJS en post-its : « Le moteur de rendu sans DOM pour le web » et chiffres du banc d'essai.",
+        caption: "Le site, construit en post-its sur un papier quadrillé."
+      },
+      {
+        title: "Un banc d'essai intégré",
+        body: "Le dépôt embarque son propre banc d'essai qui compare SynapseJS au DOM sur le même scénario : FPS moyen, durée d'image médiane, travail CPU et budget d'image. Un rapport s'exporte en JSON et les paramètres se règlent par l'adresse de la page.\n\nLes chiffres affichés (jusqu'à ×46 sur 10 000 rectangles) dépendent de la machine et du navigateur : je les mesure et les republie plutôt que de les figer.",
+        image: "projects/synapsejs/synapsejs-benchmarks.webp",
+        imageAlt: "Rapport de banc d'essai : tableau comparant SynapseJS et le DOM (FPS moyen, durée d'image, travail CPU) et barres de comparaison.",
+        caption: "Le rapport de bench : SynapseJS contre le DOM."
+      },
+      {
+        title: "Démarrer en quelques commandes",
+        body: "La section Quickstart tient en cinq étapes : cloner, installer avec Bun, lancer le serveur de développement, puis le banc d'essai. Un runtime JS récent et un navigateur compatible WebGPU (Chrome 113+, Edge 113+ ou Firefox Nightly) suffisent.\n\nSans WebGPU, la démonstration en direct le signale au lieu de planter, ce qui est le comportement attendu d'un moteur qui dépend de cette API.",
+        image: "projects/synapsejs/synapsejs-quickstart.webp",
+        imageAlt: "Section Quickstart de SynapseJS : terminal avec les commandes git clone, bun install, bun run dev et bun run bench, et guide pas à pas à droite.",
+        caption: "Le Quickstart : du clone au premier benchmark."
+      }
     ]
   },
   {
@@ -636,7 +951,32 @@ export const projects: Project[] = [
     url: "https://github.com/SAE-COBREC/main",
     github: "https://github.com/SAE-COBREC/main",
     image: "",
-    tags: ["PHP", "JavaScript", "SQL", "BUT Informatique"]
+    tags: ["PHP", "JavaScript", "SQL", "BUT Informatique"],
+    role: "Développeur (front office, espace vendeur, base de données)",
+    period: "Novembre 2025 – mars 2026",
+    stats: [
+      { label: "commits", value: "418 / 2 457" },
+      { label: "équipe", value: "6" },
+      { label: "base de données", value: "PostgreSQL" }
+    ],
+    sections: [
+      {
+        title: "Une marketplace de producteurs bretons",
+        body: "Alizon met en relation des producteurs locaux bretons et des consommateurs. Le projet est une SAE (situation d'apprentissage et d'évaluation) du BUT Informatique, menée à six : le dépôt compte 2 457 commits, dont 418 de moi.\n\nLe produit a trois espaces : le catalogue et le panier côté client, un espace vendeur pour gérer ses produits et son profil, et l'administration. Le code est en PHP, avec des styles SCSS, JavaScript et une base PostgreSQL."
+      },
+      {
+        title: "Panier et profil client",
+        body: "J'ai travaillé le panier, de la mise en page de son récapitulatif à l'adaptation aux petits écrans, et l'état du panier vide. Dans le carrousel de produits, ceux en rupture de stock sont gérés à part plutôt que cachés.\n\nLa page de profil est passée d'une longue page à une disposition avec barre latérale et onglets (informations, préférences), avec un bouton retour et un espacement revu pour le mobile."
+      },
+      {
+        title: "Espace vendeur et avis",
+        body: "Un clic sur le nom d'un vendeur ouvre sa page, et son espace permet de gérer le catalogue et de répondre aux avis des clients : chaque avis est rattaché à un compte pour que les réponses du vendeur restent cohérentes.\n\nQuand un client supprime son compte, ses avis ne disparaissent pas : ils sont rattachés à un compte « fantôme » au pseudonyme fixe, pour garder l'historique des notes d'un produit sans conserver de donnée personnelle."
+      },
+      {
+        title: "Un code qui reste lisible",
+        body: "Les styles ont été migrés vers la syntaxe @use de Sass, avec des variables CSS pour les couleurs et un box-sizing commun, pour que six personnes touchent aux mêmes feuilles sans se marcher dessus. Une page 404 illustrée et la suppression des pages inutilisées (assistance, état) ont fini le nettoyage."
+      }
+    ]
   },
   {
     id: "sae-cobrec-design",
@@ -645,7 +985,19 @@ export const projects: Project[] = [
     description: "Direction artistique de la marketplace Alizon sur Figma : charte graphique, composants réutilisables et maquettes interactives pour les trois espaces du produit (client, producteur, administrateur).",
     url: "https://www.figma.com/design/oRhwvXX8hZrHIdutk3YQZt/MarketPlace?node-id=0-1&t=0vrF8PrjS2lurRae-1",
     image: "",
-    tags: ["Figma", "UI/UX", "Design System", "SAE Cobrec"]
+    tags: ["Figma", "UI/UX", "Design System", "SAE Cobrec"],
+    role: "Direction artistique et maquettes",
+    period: "SAE Cobrec, 2025 – 2026",
+    sections: [
+      {
+        title: "Une identité pour un marché local",
+        body: "Avant de coder Alizon, il fallait lui donner un visage : une marketplace de producteurs bretons doit inspirer confiance et proximité, sans ressembler à une grande plateforme anonyme. J'ai posé la charte graphique sur Figma et construit à partir d'elle un jeu de composants réutilisables."
+      },
+      {
+        title: "Trois espaces, une seule cohérence",
+        body: "Le produit s'adresse à trois publics : le client qui parcourt le catalogue et commande, le producteur qui gère ses produits, et l'administrateur. Les maquettes interactives couvrent chacun de ces espaces avec les mêmes composants, pour que l'équipe de développement n'ait qu'un seul vocabulaire visuel à intégrer.\n\nLe fichier Figma est consultable depuis le lien du projet."
+      }
+    ]
   },
   {
     id: "papicon-design",
@@ -655,7 +1007,26 @@ export const projects: Project[] = [
     url: "https://www.figma.com/design/xjPgRmLmqtR16vWkyuXaon/Untitled?node-id=0-1&p=f&t=AeEWavMzmH3kWmqO-0",
     image: "projects/design/papicons-sheet.svg",
     imageAlt: "Planche de douze icônes Papicons : panneaux latéraux, horloge d'historique, bulle de texte, ajout, utilisateur, réglages, document, tâches, flèche, étoile.",
-    tags: ["Figma", "Iconographie", "Design System", "Papillon"]
+    tags: ["Figma", "Iconographie", "Design System", "Papillon"],
+    role: "Dessin des icônes, contributeur",
+    period: "Avril 2026",
+    stats: [
+      { label: "icônes ajoutées", value: "5" },
+      { label: "grille", value: "24 px" }
+    ],
+    sections: [
+      {
+        title: "La bibliothèque d'icônes de Papillon",
+        body: "Papicons est la bibliothèque d'icônes de l'application Papillon, publiée pour le web et pour React Native. Le projet est open source, et j'y ai ajouté des icônes.\n\nLe 26 avril 2026, j'ai livré cinq icônes : un panneau latéral ouvert et fermé, une horloge d'historique simple et pleine, et une bulle de texte de forum."
+      },
+      {
+        title: "Une grille, des contours pleins",
+        body: "Chaque icône se construit sur une grille de 24 px, avec des contours pleins, comme le reste de la bibliothèque. Un même signe existe en deux variantes, vide ou pleine, pour exprimer un état (panneau ouvert ou fermé, historique actif ou non) sans changer de forme.\n\nLe fichier est exporté en SVG, optimisé par les scripts du dépôt, puis décliné en composants.",
+        image: "projects/design/papicons-sheet.svg",
+        imageAlt: "Planche de douze icônes Papicons : panneaux latéraux, horloge d'historique, bulle de texte, ajout, utilisateur, réglages, document, tâches, flèche, étoile.",
+        caption: "Planche des icônes dessinées, sur la grille 24 px."
+      }
+    ]
   },
   {
     id: "affiches-design",
@@ -666,7 +1037,21 @@ export const projects: Project[] = [
     image: "projects/design/affiche-os.webp",
     imageAlt: "Affiche « C'est quoi un OS ? » : un chef d'orchestre au centre, entouré des blocs Les Musiciens, La Partition, Les Instruments et Le Public, et en bas les quatre rôles de l'OS, interpréter les gestes, éviter les fausses notes, gérer les ressources, donner le tempo.",
     tags: ["Figma", "Affiche", "Vulgarisation", "Typographie"],
-    tile: "tall"
+    tile: "tall",
+    role: "Conception de l'affiche, avec Guéwen Maréchal",
+    sections: [
+      {
+        title: "Une métaphore pour un concept abstrait",
+        body: "Un système d'exploitation est invisible : on ne le voit que quand il manque. Pour l'expliquer sans jargon, l'affiche le compare à un chef d'orchestre. Les programmes sont les musiciens, le matériel les instruments, vos clics la partition, et vous le public.\n\nChaque bloc de l'affiche reprend un de ces termes, autour du chef placé au centre.",
+        image: "projects/design/affiche-os.webp",
+        imageAlt: "Affiche « C'est quoi un OS ? » : un chef d'orchestre au centre, entouré des blocs Les Musiciens, La Partition, Les Instruments et Le Public.",
+        caption: "L'affiche complète."
+      },
+      {
+        title: "Quatre rôles à retenir",
+        body: "Le bas de l'affiche résume ce que fait réellement l'OS : interpréter les gestes, éviter les fausses notes, gérer les ressources et donner le tempo. Quatre phrases courtes, lisibles de loin, que l'image du chef permet de retenir.\n\nL'affiche a été dessinée sur Figma, à deux avec Guéwen Maréchal."
+      }
+    ]
   },
   {
     id: "jo-surf",
@@ -677,7 +1062,31 @@ export const projects: Project[] = [
     github: "https://github.com/klaynight-dev/JO_Website_project/",
     image: "projects/jo-surf/jo-surf-pages.png",
     imageAlt: "Deux pages finies du site JO de surf : la fiche du champion français et l'épreuve de Teahupo'o.",
-    tags: ["HTML", "CSS", "JavaScript", "Figma", "Responsive"]
+    tags: ["HTML", "CSS", "JavaScript", "Figma", "Responsive"],
+    role: "Maquettes Figma et intégration",
+    sections: [
+      {
+        title: "Une direction artistique sur Figma",
+        body: "Avant la moindre ligne de code, le site existe sur Figma : une charte graphique avec le logo, une palette de bleu nuit, de turquoise et de rose, deux familles de polices, puis toutes les pages en version bureau et mobile. Le fichier sert de référence pour l'intégration.",
+        image: "projects/jo-surf/jo-surf-maquettes.webp",
+        imageAlt: "Planche Figma du site JO de surf : charte graphique (logo, couleurs, typographies) et maquettes des pages en versions bureau et mobile.",
+        caption: "La planche Figma : charte et maquettes."
+      },
+      {
+        title: "Le site intégré",
+        body: "L'accueil rassemble l'actualité des Jeux de Paris 2024, un tableau des médailles et la fiche de l'épreuve de surf à Teahupo'o, à Tahiti. Un menu en pastilles roses mène aux rubriques médailles, disciplines, épreuve, sportifs et paralympisme.",
+        image: "projects/jo-surf/jo-surf-accueil.webp",
+        imageAlt: "Accueil du site JO de surf : article « Grands moments des JO », tableau des médailles par pays et section « Épreuve : Teahupo'o, Tahiti ».",
+        caption: "L'accueil intégré : actualité, médailles et épreuve."
+      },
+      {
+        title: "Des pages pensées pour le mobile",
+        body: "Chaque page est intégrée en HTML et CSS, avec un peu de JavaScript, et adaptée aux petits écrans : le menu se replie, les grilles passent en colonne unique. Les fiches, comme celle du champion français ou les règles techniques du surf, gardent la même structure que dans les maquettes.",
+        image: "projects/jo-surf/jo-surf-pages.png",
+        imageAlt: "Deux pages finies du site JO de surf : la fiche du champion français et l'épreuve de Teahupo'o.",
+        caption: "Deux pages terminées."
+      }
+    ]
   },
   {
     id: "hubgames",
@@ -688,7 +1097,29 @@ export const projects: Project[] = [
     github: "https://github.com/TheHubGames/hub_games",
     image: "projects/hubgames/HubGames.jpeg",
     imageAlt: "Page d'accueil de HubGames listant les mini-jeux disponibles.",
-    tags: ["JavaScript", "HTML5", "CSS3", "PHP"]
+    tags: ["JavaScript", "HTML5", "CSS3", "PHP"],
+    role: "Développeur, en équipe",
+    period: "Depuis septembre 2023",
+    sections: [
+      {
+        title: "Un portail pour nos petits jeux",
+        body: "HubGames est né en septembre 2023 d'une idée simple : un seul endroit où regrouper les mini-jeux et les petits outils web que l'on code en équipe. Chaque jeu vit dans son propre dossier, et le portail les présente sous forme de cartes avec une description et un bouton pour jouer.",
+        image: "projects/hubgames/hubgames-accueil.webp",
+        imageAlt: "En-tête de HubGames : notes de mise à jour de la version 1.4.6, menu et bouton GitHub.",
+        caption: "L'accueil, avec les notes de la version 1.4.6."
+      },
+      {
+        title: "Une bibliothèque qui s'agrandit",
+        body: "La bibliothèque compte aujourd'hui des classiques (morpion, Tetris, Pong, Flappy-Bird, Trouver le nombre) et des outils plus pratiques : une météo par ville, un compteur de clics par seconde, un jeu de clic multicolore. Chaque carte peut être mise en favori, et un interrupteur n'affiche que ses favoris.",
+        image: "projects/hubgames/hubgames-jeux.webp",
+        imageAlt: "Grille de jeux de HubGames : Morpion, Weather, Clicker Game, Test de CPS, Tetris, Trouver le Nombre, Pong et Flappy-Bird.",
+        caption: "La grille des jeux, avec favoris."
+      },
+      {
+        title: "Des versions publiées",
+        body: "Le portail suit des numéros de version avec des notes de mise à jour affichées dès l'accueil (on en est à la 1.4.6) et un sélecteur de thème. Une page de recrutement invite d'autres développeurs à ajouter leur jeu, ce qui est la vocation d'un projet commun."
+      }
+    ]
   },
   {
     id: "jobi",
@@ -739,7 +1170,27 @@ export const projects: Project[] = [
     github: "https://github.com/Klaynight-dev/links_website_template",
     image: "projects/plinkk/plinkk.png",
     imageAlt: "Page de profil générée à partir du modèle open source Plinkk.",
-    tags: ["HTML", "CSS", "JavaScript"]
+    tags: ["HTML", "CSS", "JavaScript"],
+    role: "Conception et développement",
+    period: "Depuis février 2025",
+    stats: [{ label: "licence", value: "Open source" }],
+    sections: [
+      {
+        title: "Une page de profil sans serveur",
+        body: "Le modèle est une page de liens en HTML, CSS et JavaScript pur : on édite un fichier de configuration, on publie les fichiers où l'on veut, et la page est en ligne. Aucune base de données, aucun compte, aucune dépendance côté serveur.",
+        image: "projects/plinkk/plinkk-template-demo.webp",
+        imageAlt: "Page de profil Plinkk de démonstration : avatar, étiquettes Developer, Designer et Engineer UI/UX, réseaux sociaux, bouton de copie de l'e-mail et cinq liens colorés.",
+        caption: "La page de démonstration du modèle."
+      },
+      {
+        title: "Tout se règle dans un fichier",
+        body: "Le profil complet se décrit dans la configuration : nom, étiquettes, réseaux, bloc de contact, liens avec leur icône et leur couleur, certains en menus déroulants. Un interrupteur bascule entre thème clair et sombre, et le fond animé, les néons et les animations des boutons se changent sans toucher au code.\n\nLe modèle est libre de réutilisation : le dépôt invite à le copier et à l'adapter."
+      },
+      {
+        title: "Le point de départ de plinkk.fr",
+        body: "Ce modèle a donné naissance à plinkk.fr : quand on a voulu que n'importe qui puisse créer sa page sans éditer de fichier, la même base a été prolongée par un backend, un tableau de bord et un aperçu en direct. La version statique reste disponible pour qui préfère tout héberger soi-même."
+      }
+    ]
   }
 ];
 
