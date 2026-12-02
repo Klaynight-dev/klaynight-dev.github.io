@@ -26,3 +26,9 @@ build_error.log
 # OS files
 .DS_Store
 Thumbs.db
+
+# Un seul gestionnaire de paquets : Bun (bun.lock), le déploiement utilise --frozen-lockfile
+package-lock.json
+
+# Config locale de Claude Code
+.claude/
