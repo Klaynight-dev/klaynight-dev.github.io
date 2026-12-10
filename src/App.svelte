@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { slide } from "svelte/transition";
   import { flip } from "svelte/animate";
   import Sidebar from "./lib/components/Sidebar.svelte";
@@ -301,6 +301,45 @@
     history.replaceState(null, "", url);
   });
   let searchInput: HTMLInputElement | undefined = $state();
+  // Lettre effacée : elle plonge en fondu tout en rendant sa place (marge négative), pour que le
+  // texte voisin se resserre en même temps au lieu de sauter.
+  function letterOut(node: HTMLElement) {
+    const w = node.offsetWidth;
+    return {
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160,
+      css: (t: number) =>
+        `opacity:${t}; transform: translateY(${(1 - t) * 0.5}em) scale(${0.6 + 0.4 * t}); margin-right:${-(1 - t) * w}px;`,
+    };
+  }
+  let inputScroll = $state(0);
+  const syncScroll = () => (inputScroll = searchInput?.scrollLeft ?? 0);
+
+  // Placeholder de la recherche : une machine à écrire qui tape puis efface des exemples.
+  // Arrêtée quand on tape (le champ est plein) et avec « réduire les animations ».
+  const hints = ["un projet", "une techno", "Svelte", "Discord", "IA", "Prisma", "un mot-clé"];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let hint = $state("un projet");
+  $effect(() => {
+    if (reducedMotion || projectQuery) return;
+    let i = 0, n = 0, erasing = false;
+    let t: ReturnType<typeof setTimeout>;
+    const step = () => {
+      const word = hints[i];
+      if (!erasing && n < word.length) n++;
+      else if (erasing && n > 0) n--;
+      else if (!erasing) {
+        erasing = true;
+        return (t = setTimeout(step, 1400));
+      } else {
+        erasing = false;
+        i = (i + 1) % hints.length;
+      }
+      hint = word.slice(0, n);
+      t = setTimeout(step, erasing ? 40 : 85);
+    };
+    t = setTimeout(step, 600);
+    return () => clearTimeout(t);
+  });
   // Phone: tapping the search field opens it as a bottom sheet (75 %, 100 % once you type).
   let searchOpen = $state(false);
   const openSearch = () => (searchOpen = true);
@@ -311,7 +350,14 @@
     activeTab;
     subnavOpen = false;
   });
-  const searchResult = $derived(searchProjects(projects, projectQuery));
+  // La recherche attend une courte pause dans la frappe : taper vite ne la relance pas à chaque lettre.
+  let settledQuery = $state(untrack(() => projectQuery));
+  $effect(() => {
+    const q = projectQuery;
+    const t = setTimeout(() => (settledQuery = q), q ? 120 : 0);
+    return () => clearTimeout(t);
+  });
+  const searchResult = $derived(searchProjects(projects, settledQuery));
   // Les pastilles de catégorie suivent la recherche : compteur recalculé, catégories vides retirées.
   const counts = $derived(
     Object.fromEntries(filters.map((f) => [f.id, searchResult.items.filter((p) => inFilter(p, f.id)).length])),
@@ -322,6 +368,41 @@
   });
   const searching = $derived(projectQuery.trim().length > 0);
   const shownProjects = $derived(searchResult.items.filter((p) => inFilter(p, projectFilter)));
+
+  // La liste affichée change avec une sortie puis une entrée, comme les onglets : l'ancienne
+  // liste glisse et s'efface, la nouvelle remonte en douceur (jamais de saut ni de trou).
+  let displayed = $state<Project[]>(untrack(() => shownProjects));
+  let resultsEl = $state<HTMLElement | null>(null);
+  let swapId = 0;
+  $effect(() => {
+    const next = shownProjects;
+    const id = ++swapId;
+    if (next.map((p) => p.id).join() === untrack(() => displayed).map((p) => p.id).join()) {
+      resultsEl?.getAnimations().forEach((a) => a.cancel()); // retour à la liste déjà affichée
+      return;
+    }
+    const motion = resultsEl && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (async () => {
+      if (motion) {
+        await resultsEl!
+          .animate(
+            [{ transform: "none", opacity: 1 }, { transform: "translateY(10px)", opacity: 0 }],
+            { duration: 150, easing: "ease-in", fill: "forwards" },
+          )
+          .finished.catch(() => {});
+      }
+      if (id !== swapId) return; // une frappe plus récente a pris le relais
+      displayed = next;
+      if (motion) {
+        await tick();
+        resultsEl?.getAnimations().forEach((a) => a.cancel());
+        resultsEl?.animate(
+          [{ transform: "translateY(14px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+          { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+    })();
+  });
 
   // Project detail modal, shared between the Portfolio tab's full gallery
   // and the featured-projects gallery in PresetView.
@@ -399,6 +480,9 @@
     }
   }
 </script>
+
+<!-- Le texte tapé, lettre par lettre : chaque nouvelle lettre apparaît (clé = position, les anciennes ne rejouent pas). -->
+{#snippet typed(text: string)}<span aria-label={text}>{#each [...text] as ch, i (i)}<span class="letter-in" aria-hidden="true" out:letterOut|local>{ch}</span>{/each}</span>{/snippet}
 
 {#snippet projectChips(ids: string[] | undefined)}
   {#if ids?.length}
@@ -989,13 +1073,22 @@
                     bind:value={projectQuery}
                     bind:this={searchInput}
                     onkeydown={(e) => e.key === "Escape" && (projectQuery = "")}
-                    placeholder="Projet, techno, mot-clé…"
+                    placeholder="Rechercher {hint}"
                     aria-label="Rechercher dans mes projets"
                     autocomplete="off"
                     spellcheck="false"
-                    class="field w-full rounded-full"
+                    class="field search-input w-full rounded-full"
                     style="padding-left: 2.5rem; padding-right: 2.5rem"
+                    oninput={syncScroll}
+                    onscroll={syncScroll}
+                    onkeyup={syncScroll}
+                    onclick={syncScroll}
                   />
+                  <!-- Le champ garde la saisie (curseur, sélection, clavier) mais son texte est transparent :
+                       ce calque, par-dessus, réécrit la même chose lettre par lettre pour l'animer. -->
+                  <span class="search-mirror" aria-hidden="true">
+                    <span style="transform: translateX({-inputScroll}px);">{#each [...projectQuery] as ch, i (i)}<span class="letter-in" out:letterOut|local>{ch}</span>{/each}</span>
+                  </span>
                   {#if searching}
                     <button
                       type="button"
@@ -1010,32 +1103,38 @@
               </div>
               {#if searching && shownProjects.length > 0}
                 <p class="text-sm text-ink-muted" aria-live="polite">
-                  {shownProjects.length} résultat{shownProjects.length > 1 ? "s" : ""} pour « {projectQuery.trim()} »
+                  {#key shownProjects.length}<span class="count-pop font-semibold text-ink">{shownProjects.length}</span>{/key} résultat{shownProjects.length > 1 ? "s" : ""} pour « {@render typed(projectQuery.trim())} »
                 </p>
               {/if}
             </div>
 
-            {#if shownProjects.length === 0}
-              <div
-                class="card p-8 flex flex-col items-center gap-3 text-center"
-              >
-                <p class="text-sm text-ink-muted">
-                  {searching ? `Aucun résultat pour « ${projectQuery.trim()} ».` : "Rien dans cette catégorie pour l'instant."}
-                </p>
+            <div bind:this={resultsEl}>
+            {#if displayed.length === 0}
+              <div class="card flex flex-col items-center gap-6 px-6 py-20 text-center animate-fade-in">
+                <div class="flex flex-col gap-1">
+                  <h4 class="cloud-host mt-4 [&_.title-cloud]:text-[color-mix(in_srgb,var(--accent)_45%,transparent)] text-xl font-display font-semibold text-ink">
+                    <IconCloud icons={searching ? ["Search", "Grid", "Code", "Sparkles"] : ["Grid", "Gallery", "Bookmark", "Code"]} />{searching ? "Aucun projet trouvé" : "Rien dans cette catégorie"}
+                  </h4>
+                  <p class="text-sm text-ink-muted">
+                    {#if searching}Rien ne correspond à « <span class="font-semibold" style="color: var(--accent);">{@render typed(projectQuery.trim())}</span> ».{:else}Aucun projet n'y est rangé pour l'instant.{/if}
+                  </p>
+                </div>
                 <button
+                  type="button"
+                  class="pill pill-primary px-5 py-2.5 text-sm"
                   onclick={() => (searching ? (projectQuery = "") : (projectFilter = "all"))}
-                  class="pill pill-neutral px-4 py-2 text-xs"
                 >
-                  {searching ? "Effacer la recherche" : "Revenir à tous les projets"}
+                  {searching ? "Effacer la recherche" : "Voir tous les projets"}
                 </button>
               </div>
             {:else}
               <ProjectGallery
-                items={shownProjects}
+                items={displayed}
                 screenshots={screenshotMap}
                 onSelect={openProject}
               />
             {/if}
+            </div>
           </div>
         {:else if activeTab === "contact"}
           <!-- Render Contact Page -->

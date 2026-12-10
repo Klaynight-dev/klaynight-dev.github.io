@@ -1531,3 +1531,60 @@ summary {
     color: var(--accent);
   }
 }
+
+/* Le chiffre des résultats remonte et apparaît à chaque changement de total. */
+.count-pop {
+  display: inline-block;
+  animation: countPop 0.32s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+@keyframes countPop {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .count-pop {
+    animation: none;
+  }
+}
+
+/* Lettre tapée : elle jaillit du bas avec un petit rebond. */
+.letter-in {
+  display: inline-block;
+  white-space: pre;
+  animation: letterIn 0.28s var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+@keyframes letterIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-in {
+    animation: none;
+  }
+}
+
+/* Recherche : le texte réel du champ est transparent, le calque .search-mirror l'affiche lettre par lettre. */
+.search-input {
+  color: transparent;
+  caret-color: var(--ink);
+}
+.search-input::selection {
+  background: var(--accent-soft);
+  color: transparent;
+}
+.search-mirror {
+  position: absolute;
+  inset: 0 2.5rem;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font-family: var(--font-sans);
+  font-size: max(16px, 0.95rem);
+  color: var(--ink);
+}
