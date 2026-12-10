@@ -1230,32 +1230,51 @@
   place-items: center;
   color: var(--accent);
 }
-/* Etoiles a la One UI / Gemini : chacune retrecit, disparait et reapparait,
-   en decalage, pendant que le texte se genere, puis elles se posent. */
+/* Etoiles a la One UI / Gemini : chacune descend en apparaissant, puis repart vers le bas en
+   disparaissant, en decalage, pendant que le texte se genere ; elle revient ensuite se poser.
+   Les % de translateY suivent la taille de chaque etoile (fill-box). */
 .ai-star {
   transform-box: fill-box;
   transform-origin: center;
-  animation: aiTwinkle 0.4s ease-in-out both;
+  animation: aiTwinkle 1.8s both;
 }
 g:nth-child(2) > .ai-star {
-  animation-delay: 0.05s;
+  animation-delay: 0.14s;
 }
 g:nth-child(3) > .ai-star {
-  animation-delay: 0.1s;
+  animation-delay: 0.28s;
 }
+/* Courbes douces (decelerees a l'arrivee, acceleration lente au depart), legere rotation et flou
+   aux extremites, comme les etincelles de Gemini et de Galaxy AI. */
 @keyframes aiTwinkle {
-  0%,
-  100% {
-    transform: scale(1) rotate(0);
-    opacity: 1;
-  }
-  35% {
-    transform: scale(0) rotate(-60deg);
+  0% {
+    transform: translateY(-60%) scale(0.5) rotate(-35deg);
     opacity: 0;
+    filter: blur(2px);
+    animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1);
+  }
+  30%,
+  44% {
+    transform: translateY(0) scale(1) rotate(0);
+    opacity: 1;
+    filter: blur(0);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
   }
   70% {
-    transform: scale(1.2) rotate(15deg);
+    transform: translateY(60%) scale(0.5) rotate(35deg);
+    opacity: 0;
+    filter: blur(2px);
+  }
+  71% {
+    transform: translateY(-60%) scale(0.5) rotate(-35deg);
+    opacity: 0;
+    filter: blur(2px);
+    animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0);
     opacity: 1;
+    filter: blur(0);
   }
 }
 .ai-summary-text {
@@ -1266,7 +1285,11 @@ g:nth-child(3) > .ai-star {
 .ai-word {
   display: inline-block;
   opacity: 0;
-  animation: aiWord 0.4s ease-out forwards;
+  animation: aiWord 0.25s ease-out forwards;
+}
+/* En attente que la feuille soit sortie : tout est en pause, étoiles et mots cachés. */
+.ai-summary:not(.ai-go) :is(.ai-star, .ai-word) {
+  animation-play-state: paused;
 }
 @keyframes aiWord {
   from {

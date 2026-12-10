@@ -75,6 +75,23 @@
     if (img) zoom = { src: img.currentSrc || img.src, alt: img.alt };
   }
 
+
+  // Le résumé ne s'anime que lorsqu'au moins 75 % de son bloc est visible à l'écran (ni sous la
+  // couverture, ni pendant que la feuille glisse) : l'IntersectionObserver tient compte du clip de la feuille.
+  function whenVisible(node: HTMLElement) {
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.intersectionRatio >= 0.75) {
+          node.classList.add("ai-go");
+          io.disconnect();
+        }
+      },
+      { threshold: [0.75, 1] }
+    );
+    io.observe(node);
+    return { destroy: () => io.disconnect() };
+  }
+
   $effect(() => {
     if (project) demo = null;
     else zoom = null;
@@ -153,7 +170,9 @@
           </header>
 
           <!-- "En bref" summary box, after Tom's article layout -->
-          <div class="ai-summary">
+          <!-- Clé = projet : la feuille reste montée d'un projet à l'autre, le résumé (étoiles, mots) doit rejouer. -->
+          {#key project.id}
+          <div class="ai-summary" use:whenVisible>
             <span class="ai-summary-label">
               <span class="ai-summary-icon"><svg width="22" height="22" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
                 <g transform="translate(-1 0) scale(0.9)"><path class="ai-star" d="M12 2C12.8 8 16 11.2 22 12C16 12.8 12.8 16 12 22C11.2 16 8 12.8 2 12C8 11.2 11.2 8 12 2Z" /></g>
@@ -162,9 +181,10 @@
               </svg></span> Résumé
             </span>
             <p class="ai-summary-text">
-              {#each segments(project.description, project.id).flatMap((s) => s.text.split(" ").filter(Boolean).map((word) => ({ word, id: s.id }))) as { word, id }, i}{#if id}<a href="#projet/{id}" class="project-link ai-word" style="animation-delay: {Math.min(i * 28, 900) + 150}ms">{word}</a>{:else}<span class="ai-word" style="animation-delay: {Math.min(i * 28, 900) + 150}ms">{word}</span>{/if}{" "}{/each}
+              {#each segments(project.description, project.id).flatMap((s) => s.text.split(" ").filter(Boolean).map((word) => ({ word, id: s.id }))) as { word, id }, i}{#if id}<a href="#projet/{id}" class="project-link ai-word" style="animation-delay: {Math.min(i * 14, 450)}ms">{word}</a>{:else}<span class="ai-word" style="animation-delay: {Math.min(i * 14, 450)}ms">{word}</span>{/if}{" "}{/each}
             </p>
           </div>
+          {/key}
 
           {#if project.stats}
             <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
