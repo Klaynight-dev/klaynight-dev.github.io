@@ -697,11 +697,11 @@ export const projects: Project[] = [
     title: "AegisAI",
     category: "IA",
     alsoIn: ["Web Development", "Web Design"],
-    description: "API d'analyse de messages pour bots Discord et applications web, passée chez Kotbo : toxicité, émotion et sujets de conversation par trois modèles de NLP, réentraînés sur des données Discord (97,8 % de précision sur la toxicité). J'ai réécrit l'API en Rust, bâti l'infrastructure des modèles, l'espace développeur, l'outil de triage et la documentation, dessiné le logo et refait le site avec kotbo-ui.",
+    description: "API d'analyse de messages pour bots Discord et applications web, passée chez Kotbo : toxicité, émotion et sujets de conversation par quatre modèles (Kotoxi Fast, Kotoxi, Kotémote et Kotopic), réentraînés sur des données Discord. J'ai réécrit l'API en Rust, bâti l'infrastructure des modèles, l'espace développeur, l'outil de triage et la documentation, dessiné le logo et refait le site avec kotbo-ui.",
     url: "https://aegisai.kotbo.fr",
     github: "https://github.com/Kotbo-Bot/aegisai-api",
     image: "projects/aegisai/aegisai-espace-stats.webp",
-    imageAlt: "Espace développeur d'AegisAI : vue d'ensemble avec appels API, messages enregistrés, précision de l'IA à 97,8 % et courbe de requêtes sur 30 jours (données de démonstration).",
+    imageAlt: "Espace développeur d'AegisAI : vue d'ensemble avec appels API, messages enregistrés, précision de l'IA et courbe de requêtes sur 30 jours (données de démonstration).",
     tags: ["Rust", "Axum", "ONNX Runtime", "SQLite", "NLP", "Svelte 5", "Bun"],
     demo: {
       src: "demo/aegisai/index.html",
@@ -718,8 +718,8 @@ export const projects: Project[] = [
     role: "Réécriture de l'API en Rust, infrastructure des modèles, espace développeur, triage, documentation, site, logo",
     period: "Octobre – décembre 2026",
     stats: [
-      { label: "précision sur la toxicité", value: "97,8 %" },
-      { label: "messages analysés", value: "72 865" },
+      { label: "précision sur la toxicité", value: "{{precision}}" },
+      { label: "messages analysés", value: "{{analyses}}" },
       { label: "commits", value: "86 / 131" },
       { label: "lignes de Rust", value: "8 800" }
     ],
@@ -729,16 +729,16 @@ export const projects: Project[] = [
         body: "AegisAI est né comme l'API de Marvideo, qui l'a écrite en Python pour noter la toxicité des messages d'un bot Discord. Kotbo l'a ensuite reprise pour l'intégrer à son module de modération, et je m'en suis occupé dans ce cadre.\n\nLe dépôt compte 131 commits, dont 86 de moi : Marvideo reste l'auteur de l'idée et d'une partie du code, que j'ai prolongé plutôt que remplacé.",
       },
       {
-        title: "Trois modèles de NLP",
-        body: "L'API repose sur trois détections : la toxicité, l'émotion et les sujets de conversation. Elles ne se nourrissent pas de la même matière.\n\nLa toxicité et l'émotion se jugent sur un seul message : l'API répond tout de suite. Les sujets n'ont de sens que sur un ensemble de messages : l'analyse se déclenche quand le lot atteint 1 500 caractères, ou 5 minutes, ou 15 messages, selon ce qui arrive en premier. Le bot Kotbo n'a pas à y penser, il envoie ses messages au fil de l'eau."
+        title: "Quatre modèles",
+        body: "L'API propose quatre modèles, chacun pour un travail précis :\n\nKotoxi Fast est un modèle n-gram pour la toxicité. Il passe en premier et répond en environ 5 µs, hors trajet réseau. Kotoxi, un modèle NLP au format ONNX plus avancé, n'est appelé que lorsque Kotoxi Fast doute : la toxicité travaille donc en cascade, le plus rapide d'abord, le plus avancé en cas de doute, et c'est un peu plus long dans ce second cas.\n\nKotémote, un autre modèle ONNX, reconnaît l'émotion dominante d'un message. Kotopic détecte le sujet de la conversation : il n'a pas encore de route dans l'API publique.\n\nLa toxicité et l'émotion se jugent sur un seul message : l'API répond tout de suite. Les sujets n'ont de sens que sur un ensemble de messages : l'analyse se déclenche quand le lot atteint 1 500 caractères, ou 5 minutes, ou 15 messages, selon ce qui arrive en premier. Le bot Kotbo n'a pas à y penser, il envoie ses messages au fil de l'eau."
       },
       {
         title: "Réécrite en Rust, inférences optimisées",
         body: "J'ai recodé l'API en Rust (Axum, ONNX Runtime, SQLite) pour qu'elle tienne la charge d'un bot qui note chaque message d'un serveur. Les modèles tournent en ONNX avec un pool de sessions, un cache LRU sur les textes déjà vus et une quantification int8 optionnelle ; le graphe optimisé est gardé entre deux démarrages."
       },
       {
-        title: "Réentraînés sur Discord : 97,8 % de précision",
-        body: "Le rachat par Kotbo a changé la qualité des modèles. Avec les messages réels du bot, nous avons pu les réentraîner sur des données propres à Discord, et la précision sur la toxicité atteint 97,8 %, mesurée sur 71 680 messages vérifiés (chiffres du 2 décembre 2026, lus sur l'API publique).\n\nUn entraînement est lancé chaque vendredi sur les messages triés dans la semaine, et nous ne faisons qu'augmenter la précision : chaque cycle ajoute des corrections humaines au jeu de données.",
+        title: "Réentraînés sur Discord : {{precision}} de précision",
+        body: "Le rachat par Kotbo a changé la qualité des modèles. Avec les messages réels du bot, nous avons pu les réentraîner sur des données propres à Discord, et la précision sur la toxicité est aujourd'hui de {{precision}}, mesurée sur {{verifies}} messages vérifiés par un humain (chiffres lus en direct sur l'API publique, sur {{analyses}} messages analysés).\n\nUn entraînement est lancé chaque vendredi sur les messages triés dans la semaine, et nous ne faisons qu'augmenter la précision : chaque cycle ajoute des corrections humaines au jeu de données.",
       },
       {
         title: "Un espace développeur complet",
@@ -1121,7 +1121,7 @@ export const projects: Project[] = [
     github: "https://github.com/TheHubGames/hub_games",
     image: "projects/hubgames/HubGames.jpeg",
     imageAlt: "Page d'accueil de HubGames listant les mini-jeux disponibles.",
-    tags: ["JavaScript", "HTML5", "CSS3", "PHP"],
+    tags: ["JavaScript", "HTML5", "CSS3"],
     role: "Développeur, en équipe",
     period: "Depuis septembre 2023",
     sections: [

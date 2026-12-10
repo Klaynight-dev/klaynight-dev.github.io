@@ -9,6 +9,7 @@
   import ProjectCover from "./ProjectCover.svelte";
   import ProjectText, { segments } from "./ProjectText.svelte";
   import { domainColors, projectCategoryDomain } from "../data/domains";
+  import { fill, loadAegis } from "../live.svelte";
 
   let { project, screenshots, onClose }: { project: Project | null; screenshots: Record<string, string>; onClose: () => void } = $props();
 
@@ -75,6 +76,10 @@
     if (img) zoom = { src: img.currentSrc || img.src, alt: img.alt };
   }
 
+  // AegisAI : les chiffres de la fiche viennent de son API, on les charge à l'ouverture.
+  $effect(() => {
+    if (project?.id === "aegisai") loadAegis();
+  });
 
   // Le résumé ne s'anime que lorsqu'au moins 75 % de son bloc est visible à l'écran (ni sous la
   // couverture, ni pendant que la feuille glisse) : l'IntersectionObserver tient compte du clip de la feuille.
@@ -141,7 +146,7 @@
                   class="text-left text-sm text-ink-muted hover:text-ink hover:bg-surface-muted rounded-xl px-3 py-1.5 transition-colors"
                   onclick={() => scroller?.querySelector(`#project-section-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
                 >
-                  {section.title}
+                  {fill(section.title)}
                 </button>
               {/each}
             </nav>
@@ -190,7 +195,7 @@
             <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4 py-2">
               {#each project.stats as stat}
                 <div class="flex flex-col gap-0.5">
-                  <dd class="font-display font-semibold text-ink text-2xl">{stat.value}</dd>
+                  <dd class="font-display font-semibold text-ink text-2xl">{fill(stat.value)}</dd>
                   <dt class="text-xs text-ink-muted">{stat.label}</dt>
                 </div>
               {/each}
@@ -199,9 +204,9 @@
 
           {#each project.sections ?? [] as section, i}
             <section id="project-section-{i}" class="flex flex-col gap-3 pt-4 scroll-mt-6">
-              <h3 class="text-2xl font-display font-semibold text-ink">{section.title}</h3>
+              <h3 class="text-2xl font-display font-semibold text-ink">{fill(section.title)}</h3>
               {#each section.body.split("\n\n") as paragraph}
-                <p class="text-[0.95rem] text-ink leading-relaxed"><ProjectText text={paragraph} exclude={project.id} /></p>
+                <p class="text-[0.95rem] text-ink leading-relaxed"><ProjectText text={fill(paragraph)} exclude={project.id} /></p>
               {/each}
               {#if typeof section.demo === "string" && project.demo}
                 {@render demoCta(section.title, section.demo)}
