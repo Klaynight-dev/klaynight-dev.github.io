@@ -27,9 +27,18 @@
     demo = { title, piece };
     queueMicrotask(() => demoEl?.focus());
   }
+  // Même sortie que la feuille du projet : elle glisse vers le bas (0,22 s) avant de disparaître.
+  let demoClosing = $state(false);
   function closeDemo() {
-    demo = null;
-    demoTrigger?.focus();
+    if (demoClosing) return;
+    const finish = () => {
+      demo = null;
+      demoClosing = false;
+      demoTrigger?.focus();
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    demoClosing = true;
+    setTimeout(finish, 220);
   }
   function handleDemoKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
@@ -263,7 +272,7 @@
       <div
         bind:this={demoEl}
         class="fixed inset-0 z-10000 flex flex-col overflow-hidden md:inset-6 md:rounded-3xl md:border md:border-border md:shadow-2xl"
-        style="background: var(--bg);"
+        style="background: var(--bg);{demoClosing ? ' transform: translateY(110%); transition: transform 0.22s ease-in;' : ''}"
         role="dialog"
         aria-modal="true"
         aria-label={demo.title}
