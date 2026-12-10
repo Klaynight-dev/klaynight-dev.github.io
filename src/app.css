@@ -1285,7 +1285,7 @@ g:nth-child(3) > .ai-star {
 .ai-word {
   display: inline-block;
   opacity: 0;
-  animation: aiWord 0.25s ease-out forwards;
+  animation: aiWord 0.33s ease-out forwards;
 }
 /* En attente que la feuille soit sortie : tout est en pause, étoiles et mots cachés. */
 .ai-summary:not(.ai-go) :is(.ai-star, .ai-word) {

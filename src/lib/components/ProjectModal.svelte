@@ -92,18 +92,29 @@
 
   // Le résumé ne s'anime que lorsqu'au moins 75 % de son bloc est visible à l'écran (ni sous la
   // couverture, ni pendant que la feuille glisse) : l'IntersectionObserver tient compte du clip de la feuille.
+  // Ensuite, toutes les 5 à 10 s, les étoiles (pas le texte) repartent du début tant que le bloc reste visible.
   function whenVisible(node: HTMLElement) {
+    let ratio = 0;
+    let started = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => (timer = setTimeout(replay, 5000 + Math.random() * 5000));
+    const replay = () => {
+      if (ratio >= 0.75 && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+        node.querySelectorAll(".ai-star").forEach((el) => el.getAnimations().forEach((a) => (a.cancel(), a.play())));
+      next();
+    };
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e.intersectionRatio >= 0.75) {
-          node.classList.add("ai-go");
-          io.disconnect();
-        }
+        ratio = e.intersectionRatio;
+        if (started || ratio < 0.75) return;
+        started = true;
+        node.classList.add("ai-go");
+        next();
       },
-      { threshold: [0.75, 1] }
+      { threshold: [0, 0.75, 1] }
     );
     io.observe(node);
-    return { destroy: () => io.disconnect() };
+    return { destroy: () => (io.disconnect(), clearTimeout(timer)) };
   }
 
   $effect(() => {
@@ -195,7 +206,7 @@
               </svg></span> Résumé
             </span>
             <p class="ai-summary-text">
-              {#each segments(project.description, project.id).flatMap((s) => s.text.split(" ").filter(Boolean).map((word) => ({ word, id: s.id }))) as { word, id }, i}{#if id}<a href="#projet/{id}" class="project-link ai-word" style="animation-delay: {Math.min(i * 14, 450)}ms">{word}</a>{:else}<span class="ai-word" style="animation-delay: {Math.min(i * 14, 450)}ms">{word}</span>{/if}{" "}{/each}
+              {#each segments(project.description, project.id).flatMap((s) => s.text.split(" ").filter(Boolean).map((word) => ({ word, id: s.id }))) as { word, id }, i}{#if id}<a href="#projet/{id}" class="project-link ai-word" style="animation-delay: {Math.min(i * 20, 650)}ms">{word}</a>{:else}<span class="ai-word" style="animation-delay: {Math.min(i * 20, 650)}ms">{word}</span>{/if}{" "}{/each}
             </p>
           </div>
           {/key}
