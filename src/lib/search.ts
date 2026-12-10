@@ -1,9 +1,7 @@
 import type { Project } from "./data/projects";
 
 // Recherche « moteur de recherche » : sans accents ni casse, tolerante aux
-// fautes de frappe, et qui classe toujours quelque chose. `exact` dit si au
-// moins un mot de la requete a vraiment ete trouve ; sinon ce sont les projets
-// les plus proches (par similarite de lettres) que l'on propose.
+// fautes de frappe. Sans mot retrouve, la liste est vide.
 
 const normalize = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -44,9 +42,9 @@ function fieldsOf(p: Project): Field[] {
   ];
 }
 
-export function searchProjects(projects: Project[], query: string): { items: Project[]; exact: boolean } {
+export function searchProjects(projects: Project[], query: string): { items: Project[] } {
   const tokens = normalize(query).split(" ").filter(Boolean);
-  if (tokens.length === 0) return { items: projects, exact: true };
+  if (tokens.length === 0) return { items: projects };
 
   const scored = projects.map((p) => {
     const fields = fieldsOf(p);
@@ -67,9 +65,7 @@ export function searchProjects(projects: Project[], query: string): { items: Pro
   });
 
   scored.sort((a, b) => b.total - a.total);
-  // Un vrai resultat : un mot retrouve tel quel, en prefixe ou inclus (>= 0.7).
-  // Les fautes de frappe (<= 0.6) classent mais ne comptent pas comme exact.
-  const hits = scored.filter((s) => s.raw >= 0.7);
-  if (hits.length > 0) return { items: hits.map((s) => s.p), exact: true };
-  return { items: scored.slice(0, 3).map((s) => s.p), exact: false };
+  // Un vrai resultat : un mot retrouve tel quel, en prefixe ou inclus (>= 0.7), ou une
+  // faute de frappe d'une lettre. Rien d'autre : pas de resultat, pas de projet.
+  return { items: scored.filter((s) => s.raw >= 0.7).map((s) => s.p) };
 }

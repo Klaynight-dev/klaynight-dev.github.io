@@ -122,7 +122,7 @@
 
         <section class="flex flex-col gap-2">
           <h2 class="eyebrow" aria-live="polite">
-            {result.exact ? `${result.items.length} projet${result.items.length > 1 ? "s" : ""}` : "Rien d'exact, les plus proches"}
+            {result.items.length ? `${result.items.length} projet${result.items.length > 1 ? "s" : ""}` : "Aucun résultat"}
           </h2>
           <ul class="flex flex-col gap-1 m-0 p-0 list-none">
             {#each shown as project (project.id)}
@@ -149,7 +149,7 @@
               </li>
             {/each}
           </ul>
-          {#if result.exact && result.items.length > shown.length}
+          {#if result.items.length > shown.length}
             <button type="button" class="pill pill-primary px-5 py-3 text-sm self-center mt-2" onclick={close}>
               Voir les {result.items.length} résultats
             </button>

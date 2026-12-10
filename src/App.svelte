@@ -1008,17 +1008,9 @@
                   {/if}
                 </div>
               </div>
-              {#if searching}
+              {#if searching && shownProjects.length > 0}
                 <p class="text-sm text-ink-muted" aria-live="polite">
-                  {#if searchResult.exact}
-                    {searchResult.items.length} résultat{searchResult.items
-                      .length > 1
-                      ? "s"
-                      : ""} pour « {projectQuery.trim()} »
-                  {:else}
-                    Rien d'exact pour « {projectQuery.trim()} », voici les projets
-                    les plus proches.
-                  {/if}
+                  {shownProjects.length} résultat{shownProjects.length > 1 ? "s" : ""} pour « {projectQuery.trim()} »
                 </p>
               {/if}
             </div>
@@ -1028,14 +1020,13 @@
                 class="card p-8 flex flex-col items-center gap-3 text-center"
               >
                 <p class="text-sm text-ink-muted">
-                  Rien dans « {filters.find((f) => f.id === projectFilter)
-                    ?.label} » pour l'instant.
+                  {searching ? `Aucun résultat pour « ${projectQuery.trim()} ».` : "Rien dans cette catégorie pour l'instant."}
                 </p>
                 <button
-                  onclick={() => (projectFilter = "all")}
+                  onclick={() => (searching ? (projectQuery = "") : (projectFilter = "all"))}
                   class="pill pill-neutral px-4 py-2 text-xs"
                 >
-                  Revenir à tous les projets
+                  {searching ? "Effacer la recherche" : "Revenir à tous les projets"}
                 </button>
               </div>
             {:else}
