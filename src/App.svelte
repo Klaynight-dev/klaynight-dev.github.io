@@ -1,5 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { slide } from "svelte/transition";
+  import { flip } from "svelte/animate";
   import Sidebar from "./lib/components/Sidebar.svelte";
   import PresetView, { sections } from "./lib/components/PresetView.svelte";
   import ProjectGallery from "./lib/components/ProjectGallery.svelte";
@@ -284,18 +286,10 @@
 
   // Project filtering state
   let projectFilter = $state("all");
-  const filteredProjects = $derived(
-    projectFilter === "all"
-      ? projects
-      : projects.filter(
-          (p) =>
-            p.category === projectFilter ||
-            p.alsoIn?.includes(projectFilter as Project["category"]),
-        ),
-  );
+  const inFilter = (p: Project, id: string) =>
+    id === "all" || p.category === id || !!p.alsoIn?.includes(id as Project["category"]);
 
-  // La recherche porte sur tous les projets et passe devant le filtre de
-  // categorie : on cherche un mot, pas un rayon.
+  // La recherche porte sur les projets de la catégorie choisie (« Tout » = tous).
   // La recherche vit aussi dans l'URL (?q=svelte), pour la partager ou la retrouver.
   let projectQuery = $state(
     new URLSearchParams(location.search).get("q") ?? "",
@@ -318,10 +312,16 @@
     subnavOpen = false;
   });
   const searchResult = $derived(searchProjects(projects, projectQuery));
-  const searching = $derived(projectQuery.trim().length > 0);
-  const shownProjects = $derived(
-    searching ? searchResult.items : filteredProjects,
+  // Les pastilles de catégorie suivent la recherche : compteur recalculé, catégories vides retirées.
+  const counts = $derived(
+    Object.fromEntries(filters.map((f) => [f.id, searchResult.items.filter((p) => inFilter(p, f.id)).length])),
   );
+  const visibleFilters = $derived(filters.filter((f) => f.id === "all" || counts[f.id] > 0));
+  $effect(() => {
+    if (!visibleFilters.some((f) => f.id === projectFilter)) projectFilter = "all";
+  });
+  const searching = $derived(projectQuery.trim().length > 0);
+  const shownProjects = $derived(searchResult.items.filter((p) => inFilter(p, projectFilter)));
 
   // Project detail modal, shared between the Portfolio tab's full gallery
   // and the featured-projects gallery in PresetView.
@@ -685,17 +685,8 @@
                           </li>
                         {/each}
                       {:else}
-                        {#each filters as filter}
-                          {@const count =
-                            filter.id === "all"
-                              ? projects.length
-                              : projects.filter(
-                                  (p) =>
-                                    p.category === filter.id ||
-                                    p.alsoIn?.includes(
-                                      filter.id as Project["category"],
-                                    ),
-                                ).length}
+                        {#each visibleFilters as filter (filter.id)}
+                          {@const count = counts[filter.id]}
                           <li role="presentation">
                             <button
                               type="button"
@@ -746,21 +737,14 @@
                   role="group"
                   aria-label="Filtrer par catégorie"
                 >
-                  {#each filters as filter}
-                    {@const count =
-                      filter.id === "all"
-                        ? projects.length
-                        : projects.filter(
-                            (p) =>
-                              p.category === filter.id ||
-                              p.alsoIn?.includes(
-                                filter.id as Project["category"],
-                              ),
-                          ).length}
+                  {#each visibleFilters as filter (filter.id)}
+                    {@const count = counts[filter.id]}
                     <button
                       type="button"
                       data-no-blobity
                       onclick={() => (projectFilter = filter.id)}
+                      transition:slide={{ axis: "x", duration: 220 }}
+                      animate:flip={{ duration: 220 }}
                       class="drawer-pill"
                       aria-pressed={projectFilter === filter.id}
                     >
