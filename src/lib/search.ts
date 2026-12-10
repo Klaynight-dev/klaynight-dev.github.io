@@ -31,8 +31,19 @@ function wordScore(token: string, word: string): number {
 
 type Field = { words: string[]; weight: number };
 
+// Les champs d'un projet ne changent pas : on les normalise une fois, mots dedoublonnes,
+// plutot qu'a chaque lettre tapee.
+const cache = new WeakMap<Project, Field[]>();
 function fieldsOf(p: Project): Field[] {
-  const f = (text: string | undefined, weight: number): Field => ({ words: normalize(text ?? "").split(" ").filter(Boolean), weight });
+  let fields = cache.get(p);
+  if (!fields) cache.set(p, (fields = buildFields(p)));
+  return fields;
+}
+function buildFields(p: Project): Field[] {
+  const f = (text: string | undefined, weight: number): Field => ({
+    words: [...new Set(normalize(text ?? "").split(" ").filter(Boolean))],
+    weight
+  });
   return [
     f(p.title, 10),
     f(p.tags.join(" "), 6),
