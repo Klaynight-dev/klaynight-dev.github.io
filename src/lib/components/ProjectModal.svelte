@@ -67,7 +67,7 @@
   let scroller: HTMLDivElement | undefined = $state();
 
   // Toute image de la fiche (couverture, captures) s'agrandit au clic ou à Entrée : zoom, déplacement, pincement.
-  let zoom = $state<{ src: string; alt: string } | null>(null);
+  let zoom = $state<{ images: { src: string; alt: string }[]; index: number } | null>(null);
   function markZoomable(node: HTMLElement) {
     const mark = () =>
       node.querySelectorAll<HTMLImageElement>("img:not([data-no-zoom])").forEach((img) => {
@@ -80,9 +80,17 @@
     mo.observe(node, { childList: true, subtree: true });
     return { destroy: () => mo.disconnect() };
   }
-  function openZoom(target: EventTarget | null) {
-    const img = (target as HTMLElement | null)?.closest?.("img:not([data-no-zoom])") as HTMLImageElement | null;
-    if (img) zoom = { src: img.currentSrc || img.src, alt: img.alt };
+  // La visionneuse reçoit toutes les images de la fiche (sans doublon) pour passer de l'une à l'autre.
+  function openZoom(e: Event) {
+    const img = (e.target as HTMLElement | null)?.closest?.("img:not([data-no-zoom])") as HTMLImageElement | null;
+    if (!img) return;
+    const images: { src: string; alt: string }[] = [];
+    for (const i of (e.currentTarget as HTMLElement).querySelectorAll<HTMLImageElement>("img:not([data-no-zoom])")) {
+      const src = i.currentSrc || i.src;
+      if (src && !images.some((m) => m.src === src)) images.push({ src, alt: i.alt });
+    }
+    const src = img.currentSrc || img.src;
+    zoom = { images, index: Math.max(0, images.findIndex((m) => m.src === src)) };
   }
 
   // AegisAI : les chiffres de la fiche viennent de son API, on les charge à l'ouverture.
@@ -147,8 +155,8 @@
       class="zoomable"
       role="presentation"
       use:markZoomable
-      onclick={(e) => openZoom(e.target)}
-      onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openZoom(e.target))}
+      onclick={openZoom}
+      onkeydown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), openZoom(e))}
     >
       <div class="aspect-[16/10] md:aspect-[21/9] overflow-hidden border-b border-border" style="background: {domain.bg};">
         <ProjectCover {project} image={screenshots[project.image]} />
@@ -274,7 +282,7 @@
 </BottomSheet>
 
 {#if zoom}
-  <ImageViewer src={zoom.src} alt={zoom.alt} onClose={() => (zoom = null)} />
+  <ImageViewer images={zoom.images} bind:index={zoom.index} onClose={() => (zoom = null)} />
 {/if}
 
 {#if project}
