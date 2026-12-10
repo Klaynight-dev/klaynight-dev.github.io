@@ -2,17 +2,24 @@
   import { onMount } from "svelte";
   import Papicon from "./Papicon.svelte";
 
-  // Visionneuse plein écran, façon Discord : l'image s'ouvre entière, un peu dézoomée, et c'est à
-  // nous de zoomer (pincer, molette, double tap / double clic, boutons + −). Glisser vers le bas
-  // la ferme ; glisser vers la gauche ou la droite (ou ‹ › et les flèches) change d'image.
-  // Un tap hors de l'image, Échap ou × la referme.
+  // Visionneuse plein écran, façon Discord.
+  //  - Les images sont alignées sur une bande : l'actuelle au centre, ses voisines rognées de chaque côté.
+  //    Toucher une voisine y va ; glisser à gauche ou à droite (ou ‹ › sur PC, les flèches) change d'image.
+  //  - PC : image entière avec de la marge ; téléphone : elle prend tout l'écran sans être rognée.
+  //  - Un clic (ou tap) sur l'image zoome vers le point cliqué, un second dézoome ; molette et
+  //    pincement zooment aussi, glisser déplace l'image zoomée.
+  //  - Glisser vers le bas, cliquer hors de l'image, Échap ou × la ferme.
   let { images, index = $bindable(0), onClose }: { images: { src: string; alt: string }[]; index?: number; onClose: () => void } = $props();
-  const current = $derived(images[index]);
 
   const MIN = 1;
   const MAX = 6;
   let stage: HTMLDivElement | undefined = $state();
-  let img: HTMLImageElement | undefined = $state();
+  let slideEls: HTMLElement[] = $state([]);
+  let thumbEls: HTMLElement[] = $state([]);
+  let stageW = $state(0);
+  let layout = $state(0); // incrémenté quand une image charge ou que l'écran change : recalcule le centrage
+  let loaded = $state(0);
+  let ready = $state(false);
   let s = $state(1);
   let x = $state(0);
   let y = $state(0);
@@ -20,20 +27,38 @@
   let dismissing = $state(false);
   let moving = $state(false);
   let dragX = $state(0);
-  let fade = $state(1);
-  let instant = $state(false);
-  let navigating = false;
   let axis: "x" | "y" | null = null;
   let vx = 0; // px/ms, positif vers la droite
 
   const pointers = new Map<number, { x: number; y: number }>();
   let pinchDist = 0;
   let travelled = 0;
-  let lastTap = { t: 0, x: 0, y: 0 };
+  let downTarget: EventTarget | null = null;
   let lastT = 0;
   let velocity = 0; // px/ms, positif vers le bas
 
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const curImg = () => slideEls[index]?.querySelector("img") ?? null;
+
+  // Décalage de la bande pour centrer l'image actuelle dans l'écran.
+  const tx = $derived.by(() => {
+    layout;
+    const el = slideEls[index];
+    return el && stageW ? stageW / 2 - (el.offsetLeft + el.offsetWidth / 2) : 0;
+  });
+
+  // Même centrage pour la rangée d'aperçus : l'actuel au milieu, les autres s'éloignent en rapetissant.
+  const thumbTx = $derived.by(() => {
+    layout;
+    const el = thumbEls[index];
+    return el && stageW ? stageW / 2 - (el.offsetLeft + el.offsetWidth / 2) : 0;
+  });
+
+  function imgDone() {
+    loaded++;
+    layout++;
+    if (loaded >= images.length) ready = true;
+  }
 
   function closeWithSlide() {
     if (dismissing) return;
@@ -45,6 +70,7 @@
 
   // Garde l'image dans l'écran : on ne peut pas la perdre hors champ.
   function clamp() {
+    const img = curImg();
     if (!stage || !img) return;
     const mx = Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2);
     const my = Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2);
@@ -66,40 +92,9 @@
     clamp();
   }
 
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-  // Image suivante (+1) ou précédente (−1) : l'actuelle sort sur le côté, la nouvelle arrive de l'autre.
-  async function go(dir: 1 | -1) {
-    const n = index + dir;
-    if (n < 0 || n >= images.length || navigating) {
-      dragX = 0;
-      return;
-    }
-    if (reduced()) {
-      index = n;
-      reset();
-      return;
-    }
-    navigating = true;
-    dragX = -dir * window.innerWidth * 0.5;
-    fade = 0;
-    await sleep(160);
-    instant = true;
-    index = n;
-    reset();
-    dragX = dir * window.innerWidth * 0.3;
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    instant = false;
-    dragX = 0;
-    fade = 1;
-    await sleep(260);
-    navigating = false;
-  }
-
   function reset() {
     s = 1;
     x = y = dismissY = 0;
-    if (!navigating) dragX = 0;
   }
 
   function zoomStep(factor: number) {
@@ -108,8 +103,19 @@
     zoomAt(s * factor, r.left + r.width / 2, r.top + r.height / 2);
   }
 
+  // Va à l'image n ; l'ancienne se dézoome pendant que la bande glisse.
+  function goTo(n: number) {
+    dragX = 0;
+    if (n < 0 || n >= images.length || n === index) return;
+    reset();
+    index = n;
+  }
+  const go = (dir: 1 | -1) => goTo(index + dir);
+
   function down(e: PointerEvent) {
     if (dismissing || (e.target as HTMLElement).closest("button")) return;
+    // Avec la capture, e.target devient le stage à la levée : on retient ce qu'on a vraiment touché.
+    if (pointers.size === 0) downTarget = e.target;
     stage?.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     travelled = 0;
@@ -120,6 +126,7 @@
     moving = true;
     if (pointers.size === 2) {
       dismissY = 0;
+      dragX = 0;
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
     }
@@ -149,7 +156,9 @@
         if (!axis && travelled > 8) axis = images.length > 1 && Math.abs(dx) > Math.abs(dy) ? "x" : "y";
         const dt = Math.max(1, e.timeStamp - lastT);
         if (axis === "x") {
-          dragX += dx;
+          // Pas d'image au bout : l'image résiste de plus en plus, puis revient en ressort au lâcher.
+          const edge = (index === 0 && dx > 0 && dragX >= 0) || (index === images.length - 1 && dx < 0 && dragX <= 0);
+          dragX += edge ? dx * (0.4 / (1 + Math.abs(dragX) / 80)) : dx;
           vx = dx / dt;
         } else if (axis === "y") {
           dismissY = Math.max(-40, dismissY + dy);
@@ -166,7 +175,7 @@
     if (pointers.size === 0) moving = false;
     if (travelled > 8) {
       if (s <= MIN && axis === "x") {
-        if (Math.abs(dragX) > 80 || Math.abs(vx) > 0.5) go(dragX < 0 ? 1 : -1);
+        if (Math.abs(dragX) > 60 || Math.abs(vx) > 0.5) go(dragX < 0 ? 1 : -1);
         else dragX = 0;
       } else if (s <= MIN && dismissY !== 0) {
         if (velocity > 0.6 || dismissY > 120) closeWithSlide();
@@ -176,15 +185,11 @@
     }
     dismissY = 0;
 
-    const now = e.timeStamp;
-    if (now - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
-      s > MIN ? reset() : zoomAt(2.5, e.clientX, e.clientY);
-      lastTap.t = 0;
-    } else {
-      lastTap = { t: now, x: e.clientX, y: e.clientY };
-      // Tap dans le noir autour de l'image, image au repos : on ferme.
-      if (e.target === stage && s === MIN) setTimeout(() => lastTap.t === now && onClose(), 300);
-    }
+    // Un clic : sur l'image actuelle il bascule le zoom, sur une voisine il y va, dans le noir il ferme.
+    const t = downTarget instanceof HTMLImageElement ? Number(downTarget.dataset.i) : -1;
+    if (t === index) s > MIN ? reset() : zoomAt(2.5, e.clientX, e.clientY);
+    else if (t >= 0) goTo(t);
+    else closeWithSlide();
   }
 
   function wheel(e: WheelEvent) {
@@ -195,7 +200,7 @@
   function key(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.stopPropagation();
-      onClose();
+      closeWithSlide();
     } else if (e.key === "ArrowRight") go(1);
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.key === "+" || e.key === "=") zoomStep(1.4);
@@ -207,10 +212,20 @@
   onMount(() => {
     stage?.addEventListener("wheel", wheel, { passive: false });
     stage?.focus();
-    return () => stage?.removeEventListener("wheel", wheel);
+    const measure = () => {
+      stageW = stage?.clientWidth ?? 0;
+      layout++;
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const fallback = setTimeout(() => (ready = true), 800); // une image qui ne charge pas ne bloque pas l'affichage
+    return () => {
+      stage?.removeEventListener("wheel", wheel);
+      window.removeEventListener("resize", measure);
+      clearTimeout(fallback);
+    };
   });
-  const scrim = $derived(dismissing ? 0 : 0.94 * (1 - Math.min(Math.max(dismissY, 0) / 400, 0.7)));
-  const dismissScale = $derived(1 - Math.min(Math.max(dismissY, 0) / 1400, 0.15));
+  const fall = $derived(dismissing ? 0 : 1 - Math.min(Math.max(dismissY, 0) / 400, 0.7)); // 1 au repos, tend vers 0 quand on ferme
 </script>
 
 <div
@@ -218,11 +233,11 @@
   class="viewer"
   role="dialog"
   aria-modal="true"
-  aria-label={current.alt ? `Image agrandie : ${current.alt}` : "Image agrandie"}
+  aria-label={images[index]?.alt ? `Image agrandie : ${images[index].alt}` : "Image agrandie"}
   tabindex="-1"
   data-lenis-prevent
   data-no-blobity
-  style="background: rgba(12, 11, 16, {scrim}); transition: {moving ? 'none' : 'background-color 0.22s ease'};"
+  style="--fall: {fall}; transition: {moving ? 'none' : 'background-color 0.22s ease'};"
   onkeydown={key}
   onpointerdown={down}
   onpointermove={move}
@@ -230,24 +245,60 @@
   onpointercancel={up}
   ondblclick={(e) => e.stopPropagation()}
 >
-  <img
-    bind:this={img}
-    src={current.src}
-    alt={current.alt}
-    draggable="false"
-    style="transform: translate({x + dragX}px, {y + dismissY}px) scale({s * dismissScale}); opacity: {fade}; transition: {moving || instant ? 'none' : 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease'}; cursor: {s > MIN ? 'grab' : 'zoom-in'};"
-  />
+  <div
+    class="track"
+    style="transform: translate({tx + dragX}px, {dismissY}px); opacity: {ready ? 1 : 0}; transition: {moving || !ready ? 'none' : 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1)'};"
+  >
+    {#each images as im, i (im.src)}
+      <div class="slide" bind:this={slideEls[i]}>
+        <img
+          src={im.src}
+          alt={im.alt}
+          data-i={i}
+          draggable="false"
+          onload={imgDone}
+          onerror={imgDone}
+          style={i === index
+            ? `transform: translate(${x}px, ${y}px) scale(${s}); transition: ${moving ? "none" : "transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease"}; cursor: ${s > MIN ? "zoom-out" : "zoom-in"};`
+            : "opacity: 0.55; cursor: pointer; transition: opacity 0.2s ease;"}
+        />
+      </div>
+    {/each}
+  </div>
 
   {#if images.length > 1}
     <button type="button" class="viewer-btn viewer-nav" style="left: 1rem;" aria-label="Image précédente" disabled={index === 0} onclick={() => go(-1)}>‹</button>
     <button type="button" class="viewer-btn viewer-nav" style="right: 1rem;" aria-label="Image suivante" disabled={index === images.length - 1} onclick={() => go(1)}>›</button>
     <p class="viewer-count" aria-live="polite">{index + 1} / {images.length}</p>
+    <!-- Aperçus de toutes les images dans le vide sous l'image : l'actuel au centre, les autres rapetissent
+         en s'éloignant et se fondent sur les bords (il y en a d'autres), un tap y va. -->
+    <div class="thumbs">
+      <div class="thumbs-row" style="transform: translateX({thumbTx}px); transition: {ready ? 'transform 0.32s cubic-bezier(0.16, 1, 0.3, 1)' : 'none'};">
+        {#each images as im, i (im.src)}
+          <button
+            type="button"
+            class="thumb"
+            class:current={i === index}
+            style="--d: {Math.abs(i - index)};"
+            bind:this={thumbEls[i]}
+            aria-label="Image {i + 1} sur {images.length}"
+            aria-current={i === index}
+            onclick={() => goTo(i)}
+          >
+            <img src={im.src} alt="" draggable="false" />
+          </button>
+        {/each}
+      </div>
+    </div>
   {/if}
 
   <div class="viewer-bar">
-    <button type="button" class="viewer-btn" aria-label="Dézoomer" disabled={s <= MIN} onclick={() => zoomStep(1 / 1.4)}>−</button>
-    <button type="button" class="viewer-btn" aria-label="Zoomer" disabled={s >= MAX} onclick={() => zoomStep(1.4)}>+</button>
-    <button type="button" class="viewer-btn viewer-close" aria-label="Fermer l'image" onclick={onClose}>
+    <button type="button" class="viewer-btn" aria-label={s > MIN ? "Dézoomer" : "Zoomer"} title={s > MIN ? "Dézoomer" : "Zoomer"} onclick={() => (s > MIN ? reset() : zoomStep(2.5))}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4M8 11h6" />{#if s <= MIN}<path d="M11 8v6" />{/if}
+      </svg>
+    </button>
+    <button type="button" class="viewer-btn viewer-close" aria-label="Fermer l'image" onclick={closeWithSlide}>
       <Papicon icon="Cross" size={16} />
     </button>
   </div>
@@ -255,17 +306,33 @@
 
 <style>
   .viewer {
+    --pad-x: 4.5rem;
+    --pad-top: 4.5rem;
+    --pad-bottom: 6.25rem;
+    --gap: 1.75rem;
     position: fixed;
     inset: 0;
     z-index: 10001;
-    display: grid;
-    place-items: center;
     overflow: hidden;
-    background: rgba(12, 11, 16, 0.94);
+    --base: 0.86;
+    --rgb: 12 11 16;
+    background: rgb(var(--rgb) / calc(var(--base) * var(--fall, 1)));
     touch-action: none;
     user-select: none;
     outline: none;
-    padding: 4.5rem 1rem 3rem;
+  }
+  /* Téléphone : l'image prend tout l'écran, sans marge ni rognage ; pas de flèches, on glisse. */
+  @media (max-width: 767px) {
+    .viewer {
+      /* Un liseré de marge : les images voisines dépassent un peu, signe qu'on peut glisser. */
+      --pad-x: 1.5rem;
+      --pad-top: calc(env(safe-area-inset-top) + 3.5rem);
+      --pad-bottom: calc(env(safe-area-inset-bottom) + 6.25rem);
+      --gap: 0.5rem;
+      /* Fond noir plein : rien d'autre que l'image. */
+      --base: 1;
+      --rgb: 0 0 0;
+    }
   }
   /* Le blob de Blobity cache la souris système : ici on rend la vraie. */
   :global(html.custom-cursor-on) .viewer,
@@ -275,9 +342,27 @@
   :global(html.custom-cursor-on) .viewer button:not(:disabled) {
     cursor: pointer;
   }
+  /* La bande : toutes les images côte à côte, centrées sur l'actuelle par le script. */
+  .track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    padding: var(--pad-top) 0 var(--pad-bottom);
+    will-change: transform;
+  }
+  .slide {
+    flex: none;
+    display: grid;
+    place-items: center;
+  }
   img {
-    max-width: 100%;
-    max-height: 100%;
+    display: block;
+    max-width: calc(100vw - 2 * var(--pad-x));
+    max-height: calc(100dvh - var(--pad-top) - var(--pad-bottom));
     object-fit: contain;
     border-radius: 0.5rem;
     will-change: transform;
@@ -313,14 +398,56 @@
     font-size: 1.9rem;
     padding-bottom: 0.2rem;
   }
+  /* Après .viewer-btn (display: grid) pour l'emporter : pas de flèches sur téléphone, on glisse. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .viewer-nav {
+      display: none;
+    }
+  }
   .viewer-count {
     position: absolute;
-    bottom: max(0.9rem, env(safe-area-inset-bottom));
-    left: 50%;
-    translate: -50% 0;
+    top: max(1.45rem, calc(env(safe-area-inset-top) + 0.45rem));
+    left: 1.25rem;
     color: rgba(255, 255, 255, 0.85);
     font-size: 0.85rem;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  }
+  .thumbs {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 0.9rem));
+    overflow: hidden;
+    padding: 0.4rem 0;
+    mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  }
+  .thumbs-row {
+    display: flex;
+    gap: 0.5rem;
+    width: max-content;
+  }
+  .thumb {
+    flex: none;
+    width: min(4.5rem, 12vw);
+    height: min(3.25rem, 8.5vw);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    opacity: calc(1 - 0.2 * min(var(--d), 3));
+    transform: scale(calc(1 - 0.09 * min(var(--d), 3)));
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+    transition: opacity 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .thumb.current {
+    box-shadow: 0 0 0 2px #fff;
+    transform: scale(1.06);
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    border-radius: 0;
   }
   .viewer-close {
     background: #fff;
