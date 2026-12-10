@@ -34,6 +34,9 @@
 
     const hide = () => setVisible(false);
     const show = () => setVisible(true);
+    // Un iframe (la démo) a son propre curseur système et ne nous envoie plus d'événements :
+    // on cache le blob dessus au lieu de le laisser figé au bord, à côté de la vraie souris.
+    const onOver = (e: MouseEvent) => setVisible(!(e.target instanceof HTMLIFrameElement));
 
     // Blobity morphs every target with one global radius. Ours run from 24px to
     // 52px tall, and a radius past half the height makes canvas roundRect fold
@@ -77,6 +80,7 @@
       document.documentElement.classList.add("custom-cursor-on");
       document.documentElement.addEventListener("mouseleave", hide);
       document.documentElement.addEventListener("mouseenter", show);
+      document.addEventListener("mouseover", onOver);
       window.addEventListener("resize", queueTagRadii);
     });
 
@@ -87,6 +91,7 @@
       themeObserver.disconnect();
       document.documentElement.removeEventListener("mouseleave", hide);
       document.documentElement.removeEventListener("mouseenter", show);
+      document.removeEventListener("mouseover", onOver);
       window.removeEventListener("resize", queueTagRadii);
       document.documentElement.classList.remove("custom-cursor-on");
       blobity?.destroy();
