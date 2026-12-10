@@ -209,7 +209,7 @@ export const experiences: TimelineItem[] = [
     subtitle: "Créateur & Développeur Principal",
     date: "2025 - Aujourd'hui",
     projectIds: ["plinkk-fr", "plinkk-os"],
-    description: "Conception, développement et maintenance d'un service d'agrégation de liens thémable ==en temps réel==, déployé avec Bun, EJS et TypeScript.",
+    description: "Conception, développement et maintenance d'un service d'agrégation de liens thémable ==en temps réel==, déployé avec Bun, Svelte et TypeScript.",
     url: "https://github.com/Klaynight-dev/links_website_template",
     urlLabel: "Repository GitHub"
   },
@@ -644,7 +644,7 @@ export const projects: Project[] = [
     github: "https://github.com/Klaynight-dev/links_website_template",
     image: "projects/plinkk/plinkk-dashboard-liveview.webp",
     imageAlt: "Dashboard de Plinkk avec l'éditeur en direct et l'aperçu mobile Live View.",
-    tags: ["EJS", "Fastify", "TypeScript", "Tailwind", "Prisma", "PostgreSQL", "Redis"],
+    tags: ["Svelte", "Fastify", "TypeScript", "Tailwind", "Prisma", "PostgreSQL", "Redis"],
     period: "Septembre 2025 – mars 2026",
     stats: [
       { label: "commits backend", value: "664" },
@@ -685,6 +685,10 @@ export const projects: Project[] = [
         image: "projects/plinkk/plinkk-mobile-live.webp",
         imageAlt: "Page de profil Plinkk finalisée affichée sur mobile avec avatar circulaire, badges et boutons d'action.",
         caption: "Le résultat final : profil utilisateur optimisé et réactif."
+      },
+      {
+        title: "La refonte en Svelte",
+        body: "Plinkk est en cours de refonte complète, sur trois axes : les pages passent d'EJS à Svelte, le code de JavaScript à TypeScript, et l'interface d'une UI classique à une codebase UI, une bibliothèque de composants partagés plutôt que du balisage réécrit à chaque écran.\n\nL'idée est de remplacer un rendu côté serveur par des modèles, difficile à typer et à faire évoluer, par des composants réactifs et typés de bout en bout, qui servent aussi bien le dashboard que la Live View."
       },
       {
         title: "Infrastructure",
