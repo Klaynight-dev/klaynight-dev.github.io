@@ -378,13 +378,13 @@ export const projects: Project[] = [
     github: "https://github.com/Klaynight-dev/Humanitour_Landing",
     image: "projects/humanitour/humanitour-accueil.webp",
     imageAlt: "Page d'accueil d'Humanitour : titre « Et si on était enfin écoutés ? », chiffres du tour et photo du vélo chargé devant un pré.",
-    tags: ["SvelteKit", "Svelte 5", "Prisma", "PostgreSQL", "ECharts", "Bun", "Docker", "Dokploy", "Polarsteps", "HelloAsso"],
+    tags: ["SvelteKit", "Svelte 5", "Kotbo UI", "Prisma", "PostgreSQL", "ECharts", "Bun", "Docker", "Dokploy", "Polarsteps", "HelloAsso"],
     featured: true,
     tile: "wide",
     role: "Cofondateur, responsable numérique",
     period: "Depuis septembre 2026",
     stats: [
-      { label: "commits", value: "96 / 97" },
+      { label: "commits", value: "155 / 157" },
       { label: "lignes ajoutées", value: "+115 665" },
       { label: "licence du code", value: "AGPL-3.0" },
       { label: "licence des données", value: "ODbL 1.0" }
@@ -410,6 +410,10 @@ export const projects: Project[] = [
         image: "projects/humanitour/humanitour-backoffice.webp",
         imageAlt: "Tableau de bord du back-office Humanitour : menu latéral par domaine (site, courrier, enquêtes, association, système), compteurs de sondages, réponses, médiathèque et abonnés, liste des tâches à faire et journal des dernières actions.",
         caption: "Le tableau de bord : compteurs, tâches en attente et journal des dernières actions."
+      },
+      {
+        title: "Un back-office refait avec Kotbo UI",
+        body: "Le back-office était écrit avec ses propres boutons, tableaux et fenêtres. Je l'ai refait sur Kotbo UI, le paquet de composants que j'ai extrait de Kotbo : la coque, le thème clair et sombre, les tableaux, les champs, les fenêtres et les graphiques viennent désormais de là.\n\nTous les écrans ont suivi : sondages, redressement, courrier et notifications, édition des pages et médiathèque, tableau de bord, planning, recherche, infolettre, équipe et écrans système. En chemin, Humanitour a aussi fait remonter des correctifs dans le paquet (cibles tactiles, erreurs signalées comme telles), dont profitent maintenant les autres services."
       },
       {
         title: "Au contact de ceux qui l'utilisent",
@@ -817,8 +821,8 @@ export const projects: Project[] = [
         caption: "Après : le même accueil, recentré sur ce qui est à traiter."
       },
       {
-        title: "Accueil et statistiques, repensés",
-        body: "Le chantier continue : j'ai commencé à reprendre certains écrans, à commencer par l'accueil et les statistiques, pour les rendre bien plus ergonomiques et agréables à utiliser. L'idée reste la même : qu'on trouve l'information ou l'action voulue sans chercher."
+        title: "Un rework écran par écran, en cours",
+        body: "Je reprends maintenant le dashboard écran par écran, en commençant par l'accueil et les statistiques, pour les rendre bien plus ergonomiques et agréables à utiliser. Les nouveaux écrans sont construits avec Kotbo UI, le paquet de composants que j'ai extrait du dashboard pour que Kotbo, AegisAI et Humanitour partagent le même code.\n\nL'idée reste la même : qu'on trouve l'information ou l'action voulue sans chercher. Le chantier n'est pas fini, et les écrans changent encore d'une semaine à l'autre."
       },
       {
         title: "Raconter le problème",
@@ -845,7 +849,7 @@ export const projects: Project[] = [
     title: "Kotbo UI",
     category: "Web Development",
     alsoIn: ["Web Design"],
-    description: "Le paquet Svelte 5 qui unifie l'interface des services Kotbo : composants, graphiques Analytics v3 (inspirés des analytics de Discord, Cloudflare et Google Analytics) et jetons de style, extraits du dashboard pour n'avoir qu'un seul code à maintenir. Kotbo et AegisAI l'utilisent déjà.",
+    description: "Le paquet Svelte 5 qui unifie l'interface des services Kotbo : composants, graphiques Analytics v3 (inspirés des analytics de Discord, Cloudflare et Google Analytics) et jetons de style, extraits du dashboard pour n'avoir qu'un seul code à maintenir. Kotbo, AegisAI et Humanitour l'utilisent déjà.",
     url: "https://www.npmjs.com/package/@kotbo/ui",
     github: "https://github.com/Kotbo-Bot/kotbo-ui",
     image: "projects/kotbo-ui/kotbo-ui-chart-card.webp",
@@ -862,13 +866,13 @@ export const projects: Project[] = [
     stats: [
       { label: "composants", value: "47" },
       { label: "commits", value: "23 / 27" },
-      { label: "services qui l'utilisent", value: "2" },
+      { label: "services qui l'utilisent", value: "3" },
       { label: "dépendance à Tailwind", value: "0" }
     ],
     sections: [
       {
         title: "Un seul code pour tous les services",
-        body: "Kotbo a plusieurs interfaces : le dashboard du bot, le site, et AegisAI depuis son rachat. Chacune recopiait les mêmes boutons, modales et graphiques, et un correctif devait être refait trois fois.\n\nKotbo UI est né de ce constat, en novembre 2026 : les composants du dashboard ont été extraits dans un paquet Svelte 5 publié sous @kotbo/ui. Un composant se corrige désormais une fois, et tous les services en profitent à la prochaine mise à jour.",
+        body: "Kotbo a plusieurs interfaces : le dashboard du bot, le site, et AegisAI depuis son rachat. Chacune recopiait les mêmes boutons, modales et graphiques, et un correctif devait être refait trois fois.\n\nKotbo UI est né de ce constat, en novembre 2026 : les composants du dashboard ont été extraits dans un paquet Svelte 5 publié sous @kotbo/ui. Un composant se corrige désormais une fois, et tous les services en profitent à la prochaine mise à jour.\n\nLe paquet sert aussi hors de l'écosystème Kotbo : le back-office d'Humanitour a été entièrement refait dessus, et sert de test grandeur nature (coque, tableaux, champs, graphiques, thème sombre). Le dashboard de Kotbo, lui, est en cours de rework avec ces mêmes composants.",
       },
       {
         title: "Boutons et pastilles",
